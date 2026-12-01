@@ -176,6 +176,34 @@ Kafka Manager-images publiseres i Google Artifact Registry:
 
 Se [NAIS-dokumentasjonen om image repository](https://doc.nais.io/workloads/explanations/imagerepository/) for informasjon om image repositories på Nais.
 
+## Automatisk oppdatering av image
+
+Workflowen `update-kafka-manager.yml` henter siste release-tag fra `SOURCE_RELEASE_REPOSITORY`, oppdaterer 
+image-taggen i `TARGET_FILE`, og oppretter eller oppdaterer en pull request ved endring.
+
+Workflowen bruker `git` og `gh`, ikke tredjeparts-action for pull request-håndtering.
+Team som vil bruke oppsettet kan kopiere workflowen fra `amt-deltakelser`:
+<https://github.com/navikt/amt-deltakelser/blob/main/.github/workflows/update-kafka-manager.yml>
+
+### Konfigurasjon
+
+Følgende `env`-verdier i workflowen kan tilpasses ved gjenbruk i andre team:
+
+| Variabel | Beskrivelse |
+|---|---|
+| `BASE_BRANCH` | Base branch for oppdateringen |
+| `UPDATE_BRANCH` | Branch som workflowen oppretter eller oppdaterer |
+| `SOURCE_RELEASE_REPOSITORY` | GitHub-repo som release-tag hentes fra (`org/repo`) |
+| `TARGET_FILE` | Filen som inneholder `image:`-linjen som skal oppdateres |
+| `IMAGE_REPOSITORY` | Image-repo uten tag |
+| `COMMIT_SCOPE` | Verdien i parentes i `chore(<scope>): ...`, brukt i både commitmelding og PR-tittel (for eksempel `amt-iac`) |
+
+### PR-livssyklus
+
+- Hvis `TARGET_FILE` endres, oppdaterer workflowen `UPDATE_BRANCH` og oppretter eller oppdaterer pull request.
+- Hvis endringen allerede finnes i `UPDATE_BRANCH`, hoppes commit og push over.
+- Hvis `BASE_BRANCH` allerede har ønsket image-tag, lukkes eventuell åpen updater-PR som foreldet.
+
 ## Sikkerhet
 
 Teamet må vurdere hvilke topics som kan vises i grensesnittet, og hvem som skal ha tilgang til dem.
