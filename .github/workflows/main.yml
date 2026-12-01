@@ -1,6 +1,11 @@
 name: Build, push and deploy
 on:
   workflow_dispatch:
+    inputs:
+      semver_test:
+        description: Publish a SemVer test tag without updating latest or creating a release
+        type: boolean
+        default: false
   push:
 
 jobs:
@@ -46,18 +51,23 @@ jobs:
       - run: ./gradlew :web-app:check
 
   build-and-push:
-    name: Build and push (main)
+    name: Build and push
     timeout-minutes: 30
     permissions:
       contents: write
       id-token: write
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.semver_test)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Create image tag
+        if: ${{ !inputs.semver_test }}
         run: echo "IMAGE_TAG=$(TZ='Europe/Oslo' date +%Y.%m.%d-%H.%M)-$(git rev-parse --short=7 HEAD)" >> $GITHUB_ENV
+
+      - name: Create SemVer test tag
+        if: inputs.semver_test
+        run: echo "IMAGE_TAG=2027.0.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -84,6 +94,7 @@ jobs:
             APP_VERSION=${{ env.IMAGE_TAG }}
 
       - name: Tag image as latest
+        if: ${{ !inputs.semver_test }}
         env:
           IMAGE_REF: ${{ steps.docker.outputs.image }}
         run: |
@@ -97,6 +108,7 @@ jobs:
             "${IMAGE_REF}"
 
       - name: Create GitHub release
+        if: ${{ !inputs.semver_test }}
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           name: Release kafka-manager
