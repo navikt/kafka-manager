@@ -176,6 +176,24 @@ Kafka Manager-images publiseres i Google Artifact Registry:
 
 Se [NAIS-dokumentasjonen om image repository](https://doc.nais.io/workloads/explanations/imagerepository/) for informasjon om image repositories på Nais.
 
+### Manuell SemVer-test med GHCR
+
+Start workflowen `main.yml` fra testbranchen med `semver_test=true`:
+
+```shell
+gh workflow run main.yml --ref chore/test-semver-dependabot -f semver_test=true
+```
+
+Testen publiserer `2027.0.<løpenummer>` i Artifact Registry og kopierer det kjørbare
+imaget til `ghcr.io/navikt/kafka-manager` med samme tagg. Appen viser fortsatt dato
+og commit fra bygget. Testen endrer ikke `latest`, oppretter ingen GitHub-release
+og deployer ingenting. Vanlige `main`-bygg publiserer fortsatt bare til Artifact Registry.
+Signaturer og attestasjoner i Artifact Registry kopieres ikke til GHCR.
+
+GHCR-pakken må settes til offentlig før Dependabot kan lese den uten legitimasjon.
+Repoets synlighet styrer ikke automatisk pakkens synlighet. Avklar retten til
+offentlig videredistribusjon av baseimaget før pakken gjøres offentlig.
+
 ## Automatisk oppdatering av image
 
 Workflowen `update-kafka-manager.yml` henter siste release-tag fra `SOURCE_RELEASE_REPOSITORY`, oppdaterer 

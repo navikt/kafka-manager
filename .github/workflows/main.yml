@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       semver_test:
-        description: Publish a SemVer test tag without updating latest or creating a release
+        description: Publish a SemVer test tag to Artifact Registry and GHCR without updating latest or creating a release
         type: boolean
         default: false
   push:
@@ -56,14 +56,19 @@ jobs:
     permissions:
       contents: write
       id-token: write
+      packages: write
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.semver_test)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Create image tag
-        if: ${{ !inputs.semver_test }}
-        run: echo "IMAGE_TAG=$(TZ='Europe/Oslo' date +%Y.%m.%d-%H.%M)-$(git rev-parse --short=7 HEAD)" >> $GITHUB_ENV
+        run: |
+          set -euo pipefail
+
+          version="$(TZ='Europe/Oslo' date +%Y.%m.%d-%H.%M)-$(git rev-parse --short=7 HEAD)"
+          echo "IMAGE_TAG=$version" >> "$GITHUB_ENV"
+          echo "APP_VERSION=$version" >> "$GITHUB_ENV"
 
       - name: Create SemVer test tag
         if: inputs.semver_test
@@ -82,7 +87,7 @@ jobs:
 
       - run: ./gradlew build
         env:
-          VITE_APP_VERSION: ${{ env.IMAGE_TAG }}
+          VITE_APP_VERSION: ${{ env.APP_VERSION }}
 
       - name: Build and push image
         uses: nais/docker-build-push@3e42fae6ac1ea2bd479af6e343f711cc0a47f6ef # v1.0.1
@@ -91,7 +96,24 @@ jobs:
           team: poao
           tag: ${{ env.IMAGE_TAG }}
           build_args: |
-            APP_VERSION=${{ env.IMAGE_TAG }}
+            APP_VERSION=${{ env.APP_VERSION }}
+
+      - name: Publish SemVer test image to GHCR
+        if: inputs.semver_test
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE_REF: ${{ steps.docker.outputs.image }}
+        run: |
+          set -euo pipefail
+
+          ghcr_image="ghcr.io/$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]'):${IMAGE_TAG}"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker pull "$IMAGE_REF"
+          docker tag "$IMAGE_REF" "$ghcr_image"
+          docker push "$ghcr_image"
+
+          echo "GHCR image: \`$ghcr_image\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "App version: \`$APP_VERSION\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Tag image as latest
         if: ${{ !inputs.semver_test }}
