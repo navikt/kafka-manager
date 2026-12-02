@@ -1,7 +1,7 @@
 import {useEffect, useLayoutEffect, useRef, useState} from 'react'
 import {errorToast, warningToast} from '../../utils/toast-utils'
 import {Card} from '../../component/card/card'
-import {getLastRecordOffset, KafkaRecord, readFromTopic, ReadFromTopicRequest} from '../../api'
+import {KafkaRecord, readFromTopic, ReadFromTopicRequest} from '../../api'
 import {parseNonNegativeSafeInteger} from '../../utils'
 import {SelectedTopic} from './SelectedTopic'
 import {ReadFromTopicForm, ReadFromTopicFormValues} from './ReadFromTopicForm'
@@ -28,7 +28,7 @@ export const ReadFromTopicCard = (props: { selectedTopic: string | null }) => {
         }
 
         let topicPartition = 0
-        if (options.partitionMode === 'specific' || options.fetchFromField === 'END') {
+        if (options.partitionMode === 'specific') {
             const parsedTopicPartition = parseNonNegativeSafeInteger(options.topicPartitionField)
             if (parsedTopicPartition == null) {
                 errorToast('Please enter a valid non-negative topic partition')
@@ -55,37 +55,12 @@ export const ReadFromTopicCard = (props: { selectedTopic: string | null }) => {
         setTimeTakenMs(0)
         setIsLoading(true)
 
-        let fetchFromOffset
-
-        if (options.fetchFromField === 'BEGINNING') {
-            fetchFromOffset = 0
-        } else if (options.fetchFromField === 'END') {
-            try {
-                const lastRecordOffset = (await getLastRecordOffset({topicName, topicPartition}))
-                    .latestRecordOffset
-                if (currentRequestId !== requestId.current) {
-                    return
-                }
-
-                fetchFromOffset = lastRecordOffset - maxRecords
-            } catch {
-                if (currentRequestId === requestId.current) {
-                    setStartTimeMs(null)
-                    setTimeTakenMs(0)
-                    setIsLoading(false)
-                    errorToast('Klarte ikke å hente siste record offset')
-                }
-                return
-            }
-        } else {
-            fetchFromOffset = explicitOffset
-        }
-
         const request: ReadFromTopicRequest = {
             topicName,
             topicAllPartitions: options.partitionMode === 'all',
             topicPartition,
-            fromOffset: fetchFromOffset,
+            fromOffset: explicitOffset,
+            fromEnd: options.fetchFromField === 'END',
             maxRecords,
             filterText: options.keyValueFilterField
         }

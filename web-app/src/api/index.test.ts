@@ -92,6 +92,32 @@ test('posts read-topic filters in the expected shape', async () => {
     })
 })
 
+test('sender lesing fra slutten til backend uten en felles sluttforskyvning', async () => {
+    // Arrange
+    fetchMock.mockResolvedValueOnce(jsonResponse([]))
+
+    // Act
+    await readFromTopic({
+        topicName: 'test-topic',
+        topicAllPartitions: true,
+        topicPartition: 0,
+        maxRecords: 50,
+        fromOffset: 0,
+        fromEnd: true
+    })
+
+    // Assert
+    expectPost('/api/kafka/read-topic', {
+        topicName: 'test-topic',
+        topicPartition: 0,
+        topicAllPartitions: true,
+        maxRecords: 50,
+        fromOffset: 0,
+        fromEnd: true,
+        filter: {}
+    })
+})
+
 test('posts consumer-group lookups to the expected endpoint', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(['test-group']))
 

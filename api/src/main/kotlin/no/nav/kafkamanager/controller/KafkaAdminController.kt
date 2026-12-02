@@ -155,6 +155,7 @@ class KafkaAdminController(
      * @property maxRecords maksimalt antall poster i svaret.
      * @property fromOffset startforskyvningen.
      * @property filter valgfritt tekstfilter for nøkkel og verdi.
+     * @property fromEnd beregn startforskyvningen fra slutten av hver partisjon i stedet for `fromOffset`.
      */
     data class ReadTopicRequest(
         val topicName: String,
@@ -163,6 +164,7 @@ class KafkaAdminController(
         val maxRecords: Int,
         val fromOffset: Long,
         val filter: RecordFilter?,
+        val fromEnd: Boolean = false,
     )
 
     /**

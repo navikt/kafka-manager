@@ -70,6 +70,7 @@ export interface ReadFromTopicRequest {
 	topicPartition: number
 	maxRecords: number
 	fromOffset: number
+	fromEnd?: boolean
 	filterText?: string
 }
 
@@ -133,6 +134,7 @@ export function readFromTopic(request: ReadFromTopicRequest): Promise<KafkaRecor
 		topicAllPartitions: request.topicAllPartitions,
 		maxRecords: request.maxRecords,
 		fromOffset: request.fromOffset,
+		fromEnd: request.fromEnd,
 		filter: {
 			text: request.filterText
 		}
