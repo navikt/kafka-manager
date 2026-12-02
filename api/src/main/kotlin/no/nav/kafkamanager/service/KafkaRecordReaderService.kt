@@ -5,10 +5,12 @@ import no.nav.kafkamanager.domain.KafkaRecord
 import no.nav.kafkamanager.utils.ConsumerRecordMapper
 import no.nav.kafkamanager.utils.DtoMappers.toKafkaRecordHeader
 import org.apache.kafka.common.TopicPartition
+import org.apache.kafka.common.errors.TimeoutException
+import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
+import org.springframework.web.server.ResponseStatusException
 import java.time.Duration
 import java.util.Locale
-import kotlin.math.max
 
 /**
  * Leser poster fra Kafka-topics og filtrerer resultatet ved behov.
@@ -20,13 +22,14 @@ class KafkaRecordReaderService(
     private val kafkaClientFactory: KafkaClientFactory,
 ) {
     /**
-     * Leser poster fra angitte partisjoner fra en forskyvning, fram til lesingen ikke gir flere poster
-     * eller det ønskede maksimale antallet er nådd.
+     * Leser poster fram til partisjonenes opprinnelige endeforskyvninger eller ønsket antall er nådd.
      *
-     * Negativ startforskyvning behandles som null. Et eventuelt tekstfilter brukes på nøkkel og verdi.
+     * Startforskyvningen avgrenses til hver partisjons tilgjengelige intervall. Ved lesing fra slutten
+     * beregnes den separat per partisjon. Et eventuelt tekstfilter brukes på nøkkel og verdi.
      *
      * @param request inneholder Kafka-topic, partisjonsvalg, startforskyvning, maksimal mengde og filter.
      * @return de leste postene, begrenset til det maksimale antallet som er angitt i forespørselen.
+     * @throws ResponseStatusException hvis pollingen ikke fullføres innen 30 sekunder.
      */
     fun readTopic(request: KafkaAdminController.ReadTopicRequest): List<KafkaRecord> {
         val kafkaConsumer = kafkaClientFactory.createKafkaConsumerForTopic(
@@ -44,21 +47,31 @@ class KafkaRecordReaderService(
                 listOf(TopicPartition(request.topicName, request.topicPartition))
             }
 
-            val fromOffset = max(0, request.fromOffset)
             val maxRecords = request.maxRecords
+            if (topicPartitions.isEmpty() || maxRecords == 0) {
+                return emptyList()
+            }
 
+            val beginningOffsets = consumer.beginningOffsets(topicPartitions)
+            val endOffsets = consumer.endOffsets(topicPartitions)
             consumer.assign(topicPartitions)
-            topicPartitions.forEach { consumer.seek(it, fromOffset) }
+            val pendingPartitions = topicPartitions.filterTo(mutableSetOf()) { partition ->
+                val endOffset = endOffsets.getValue(partition)
+                val fromOffset = if (request.fromEnd) endOffset - maxRecords else request.fromOffset
+                val startOffset = fromOffset.coerceIn(beginningOffsets.getValue(partition), endOffset)
+                consumer.seek(partition, startOffset)
+                startOffset < endOffset
+            }
+            consumer.pause(topicPartitions.filterNot { it in pendingPartitions })
+            val deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos()
 
-            while (kafkaRecords.size < maxRecords) {
-                val consumerRecords = consumer.poll(Duration.ofSeconds(1))
+            while (kafkaRecords.size < maxRecords && pendingPartitions.isNotEmpty()) {
+                val consumerRecords = consumer.poll(minOf(remainingTimeout(deadline), Duration.ofSeconds(1)))
 
-                // No more records to consume right now
-                if (consumerRecords.isEmpty) {
-                    break
-                }
-
-                val kafkaRecordsBatch = consumerRecords.records(request.topicName).map {
+                // Nye poster etter oppslaget av endeforskyvninger tilhører ikke denne lesingen.
+                val kafkaRecordsBatch = consumerRecords.records(request.topicName).filter {
+                    it.offset() < endOffsets.getValue(TopicPartition(it.topic(), it.partition()))
+                }.map {
                     val stringRecord = ConsumerRecordMapper.mapConsumerRecord(it)
                     toKafkaRecordHeader(stringRecord)
                 }
@@ -69,10 +82,32 @@ class KafkaRecordReaderService(
                 )
 
                 kafkaRecords.addAll(filteredRecords)
+                if (kafkaRecords.size >= maxRecords) {
+                    break
+                }
+
+                val completedPartitions = pendingPartitions.filter {
+                    val position = try {
+                        consumer.position(it, remainingTimeout(deadline))
+                    } catch (e: TimeoutException) {
+                        throw ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT, "Timed out reading Kafka records", e)
+                    }
+                    position >= endOffsets.getValue(it)
+                }
+                consumer.pause(completedPartitions)
+                pendingPartitions.removeAll(completedPartitions.toSet())
             }
 
             return kafkaRecords.take(request.maxRecords)
         }
+    }
+
+    private fun remainingTimeout(deadline: Long): Duration {
+        val remainingNanos = deadline - System.nanoTime()
+        if (remainingNanos <= 0) {
+            throw ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT, "Timed out reading Kafka records")
+        }
+        return Duration.ofNanos(remainingNanos)
     }
 
     companion object {

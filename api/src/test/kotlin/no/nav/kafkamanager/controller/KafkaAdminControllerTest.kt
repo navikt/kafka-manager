@@ -228,6 +228,28 @@ class KafkaAdminControllerTest
         @Nested
         inner class ReadTopicTests {
             @Test
+            fun `Videresender lesing fra slutten av alle partisjoner til lesertjenesten`() {
+                // Arrange
+                val request = KafkaAdminController.ReadTopicRequest(
+                    "aiven-topic", true, 0, 50, 0, null, fromEnd = true,
+                )
+                every { kafkaRecordReaderService.readTopic(request) } returns emptyList()
+
+                // Act
+                val result = mockMvc.perform(
+                    post("/api/kafka/read-topic")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(
+                            """{"topicName":"aiven-topic","topicAllPartitions":true,"topicPartition":0,"maxRecords":50,"fromOffset":0,"filter":null,"fromEnd":true}""",
+                        ),
+                )
+
+                // Assert
+                result.andExpect(status().isOk).andExpect(content().json("[]"))
+                verify(exactly = 1) { kafkaRecordReaderService.readTopic(request) }
+            }
+
+            @Test
             fun `Leser poster og videresender forespørselen til lesertjenesten`() {
                 // Arrange
                 val request = KafkaAdminController.ReadTopicRequest(
