@@ -5,6 +5,7 @@ import no.nav.kafkamanager.domain.KafkaRecord
 import no.nav.kafkamanager.utils.ConsumerRecordMapper
 import no.nav.kafkamanager.utils.DtoMappers.toKafkaRecordHeader
 import org.apache.kafka.common.TopicPartition
+import org.apache.kafka.common.errors.TimeoutException
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.web.server.ResponseStatusException
@@ -65,11 +66,7 @@ class KafkaRecordReaderService(
             val deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos()
 
             while (kafkaRecords.size < maxRecords && pendingPartitions.isNotEmpty()) {
-                val remainingNanos = deadline - System.nanoTime()
-                if (remainingNanos <= 0) {
-                    throw ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT, "Timed out reading Kafka records")
-                }
-                val consumerRecords = consumer.poll(Duration.ofNanos(minOf(remainingNanos, Duration.ofSeconds(1).toNanos())))
+                val consumerRecords = consumer.poll(minOf(remainingTimeout(deadline), Duration.ofSeconds(1)))
 
                 // Nye poster etter oppslaget av endeforskyvninger tilhører ikke denne lesingen.
                 val kafkaRecordsBatch = consumerRecords.records(request.topicName).filter {
@@ -90,7 +87,12 @@ class KafkaRecordReaderService(
                 }
 
                 val completedPartitions = pendingPartitions.filter {
-                    consumer.position(it) >= endOffsets.getValue(it)
+                    val position = try {
+                        consumer.position(it, remainingTimeout(deadline))
+                    } catch (e: TimeoutException) {
+                        throw ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT, "Timed out reading Kafka records", e)
+                    }
+                    position >= endOffsets.getValue(it)
                 }
                 consumer.pause(completedPartitions)
                 pendingPartitions.removeAll(completedPartitions.toSet())
@@ -98,6 +100,14 @@ class KafkaRecordReaderService(
 
             return kafkaRecords.take(request.maxRecords)
         }
+    }
+
+    private fun remainingTimeout(deadline: Long): Duration {
+        val remainingNanos = deadline - System.nanoTime()
+        if (remainingNanos <= 0) {
+            throw ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT, "Timed out reading Kafka records")
+        }
+        return Duration.ofNanos(remainingNanos)
     }
 
     companion object {
