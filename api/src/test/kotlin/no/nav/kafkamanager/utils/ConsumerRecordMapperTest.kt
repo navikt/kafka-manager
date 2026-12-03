@@ -31,7 +31,7 @@ class ConsumerRecordMapperTest {
         )
         val payload = GenericData.Record(schema).apply {
             put("count", 42)
-            put("large", 2147483648L)
+            put("large", 9007199254740993L)
             put("ratio", 1.5f)
             put("amount", 42.5)
             put("active", true)
@@ -41,7 +41,7 @@ class ConsumerRecordMapperTest {
         val jsonMapper = JsonMapper.builder().build()
         val expected = jsonMapper.readTree(
             """
-            {"count":42,"large":2147483648,"ratio":1.5,"amount":42.5,"active":true,
+            {"count":42,"large":9007199254740993,"ratio":1.5,"amount":42.5,"active":true,
              "optional":null,"text":"tekst med \"anforselstegn\"\nog linjeskift"}
             """.trimIndent(),
         )
