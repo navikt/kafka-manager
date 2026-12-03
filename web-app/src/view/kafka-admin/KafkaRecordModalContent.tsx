@@ -12,7 +12,7 @@ export const KafkaRecordModalContent = (props: { record: KafkaRecord | null }) =
 
     const {partition, key, value, offset, timestamp, headers} = props.record
     const safeValue = value || ''
-    const isRecordValueJson = isJson(safeValue)
+    const parsedValue: unknown = isJson(safeValue) ? JSON.parse(safeValue) : null
 
     return (
         <div className="kafka-record-modal-content">
@@ -38,8 +38,8 @@ export const KafkaRecordModalContent = (props: { record: KafkaRecord | null }) =
                 )}
             </div>
 
-            {isRecordValueJson ? (
-                <ReactJson name={false} src={JSON.parse(safeValue)}/>
+            {parsedValue !== null && typeof parsedValue === 'object' ? (
+                <ReactJson name={false} src={parsedValue}/>
             ) : (
                 <Textarea label="Payload" value={safeValue} readOnly={true}/>
             )}

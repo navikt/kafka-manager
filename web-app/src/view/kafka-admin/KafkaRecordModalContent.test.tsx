@@ -1,5 +1,5 @@
-import {render, screen} from '@testing-library/react'
-import {describe, expect, it} from 'vitest'
+import {cleanup, render, screen} from '@testing-library/react'
+import {afterEach, describe, expect, it} from 'vitest'
 import {KafkaRecord} from '../../api'
 import {KafkaRecordModalContent} from './KafkaRecordModalContent'
 
@@ -13,6 +13,8 @@ const record: KafkaRecord = {
 }
 
 describe('KafkaRecordModalContent layout', () => {
+    afterEach(cleanup)
+
     it('renders record metadata, headers, and a text payload', () => {
         render(<KafkaRecordModalContent record={record}/>)
 
@@ -27,5 +29,37 @@ describe('KafkaRecordModalContent layout', () => {
         const {container} = render(<KafkaRecordModalContent record={null}/>)
 
         expect(container.firstChild).toBeNull()
+    })
+})
+
+describe('KafkaRecordModalContent payload', () => {
+    afterEach(cleanup)
+
+    it.each(['42', '0', '-1', '1.5', 'true', 'false', 'null', '"tekst"', '""', 'plain payload', '', null])(
+        'viser primitive og tekstlige payloads som tekst: %s',
+        value => {
+            // Arrange
+            const payloadRecord: KafkaRecord = {...record, value}
+
+            // Act
+            render(<KafkaRecordModalContent record={payloadRecord}/>)
+
+            // Assert
+            expect((screen.getByLabelText('Payload') as HTMLTextAreaElement).value).toBe(value ?? '')
+            expect(screen.queryByText('src property must be a valid json object')).toBeNull()
+        }
+    )
+
+    it.each(['{"answer":42}', '[42]', '{}', '[]'])('beholder JSON-visningen for objekter og arrayer: %s', value => {
+        // Arrange
+        const payloadRecord: KafkaRecord = {...record, value}
+
+        // Act
+        const {container} = render(<KafkaRecordModalContent record={payloadRecord}/>)
+
+        // Assert
+        expect(screen.queryByLabelText('Payload')).toBeNull()
+        expect(container.querySelector('.react-json-view')).not.toBeNull()
+        expect(screen.queryByText('src property must be a valid json object')).toBeNull()
     })
 })
