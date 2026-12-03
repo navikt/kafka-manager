@@ -2,7 +2,7 @@ interface UnsafeComboboxMockProps {
     label: string
     options: string[]
     selectedOptions?: string[]
-    onToggleSelected: (option: string, isSelected?: boolean) => void
+    onToggleSelected: (option: string, isSelected: boolean) => void
     isLoading?: boolean
 }
 
@@ -21,7 +21,10 @@ export const UnsafeComboboxMock = ({
                 value={selectedOptions?.[0] ?? ''}
                 onChange={event => {
                     const option = event.currentTarget.value
-                    onToggleSelected(option, Boolean(option))
+                    const toggledOption = option || selectedOptions?.[0]
+                    if (toggledOption) {
+                        onToggleSelected(toggledOption, Boolean(option))
+                    }
                 }}
             >
                 <option value=""/>

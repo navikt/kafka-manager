@@ -83,6 +83,34 @@ describe('KafkaAdmin queries', () => {
         vi.clearAllMocks()
     })
 
+    it('fjerner valgt topic og nullstiller topic-avhengige handlinger og resultater', async () => {
+        // Arrange
+        vi.mocked(getLastRecordOffsets).mockResolvedValueOnce([
+            {topicName: 'aiven-topic', topicPartition: 0, offset: 42}
+        ])
+        renderKafkaAdmin()
+        const topicSelector = await screen.findByLabelText('Select Kafka Topic')
+        fireEvent.change(topicSelector, {target: {value: 'aiven-topic'}})
+        await screen.findAllByRole('option', {name: 'aiven-topic-group'})
+        fireEvent.click(screen.getAllByRole('button', {name: 'Fetch'})[0])
+        expect(await screen.findByText('42')).toBeTruthy()
+
+        // Act
+        fireEvent.change(topicSelector, {target: {value: ''}})
+
+        // Assert
+        expect((topicSelector as HTMLSelectElement).value).toBe('')
+        expect(screen.getAllByText('No topic selected')).toHaveLength(5)
+        expect(screen.queryByText('42')).toBeNull()
+        expect(screen.queryAllByRole('option', {name: 'aiven-topic-group'})).toHaveLength(0)
+        screen.getAllByRole('button', {name: 'Fetch'}).forEach(button => {
+            expect((button as HTMLButtonElement).disabled).toBe(true)
+        })
+        expect(getConsumerGroups).toHaveBeenCalledTimes(1)
+        expect(getLastRecordOffsets).toHaveBeenCalledTimes(1)
+        expect(errorToast).not.toHaveBeenCalled()
+    })
+
     it('loads groups only for supported selected topics and keeps results topic-scoped', async () => {
         renderKafkaAdmin()
 
