@@ -53,7 +53,7 @@ export const ReadFromTopicResults = (props: ReadFromTopicResultsProps) => {
                             <tr key={`${record.partition}-${record.offset}`}>
                                 <td>{record.partition}</td>
                                 <td>{record.offset}</td>
-                                <td>{record.key || 'NO_KEY'}</td>
+                                <td>{record.key ?? 'NO_KEY'}</td>
                                 <td className="kafka-record-value">{record.value}</td>
                                 <td>
                                     <Button

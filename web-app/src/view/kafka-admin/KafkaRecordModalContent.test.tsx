@@ -15,6 +15,21 @@ const record: KafkaRecord = {
 describe('KafkaRecordModalContent layout', () => {
     afterEach(cleanup)
 
+    it.each([
+        {key: '', expected: ''},
+        {key: null, expected: 'NO_KEY'},
+        {key: 'record-key', expected: 'record-key'}
+    ])('skiller tomme og manglende nøkler i detaljvisningen: $key', ({key, expected}) => {
+        // Arrange
+        const keyRecord: KafkaRecord = {...record, key}
+
+        // Act
+        render(<KafkaRecordModalContent record={keyRecord}/>)
+
+        // Assert
+        expect((screen.getByLabelText('Key') as HTMLInputElement).value).toBe(expected)
+    })
+
     it('viser null og tomme headerverdier uten at de blandes sammen', () => {
         // Arrange
         const nullableHeaderRecord: KafkaRecord = {

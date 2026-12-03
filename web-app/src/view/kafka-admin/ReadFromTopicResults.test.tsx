@@ -15,6 +15,28 @@ const record: KafkaRecord = {
 describe('ReadFromTopicResults layout', () => {
     afterEach(cleanup)
 
+    it.each([
+        {key: '', expected: ''},
+        {key: null, expected: 'NO_KEY'},
+        {key: 'record-key', expected: 'record-key'}
+    ])('skiller tomme og manglende nøkler i resultatlisten: $key', ({key, expected}) => {
+        // Arrange
+        const keyRecord: KafkaRecord = {...record, key}
+
+        // Act
+        render(
+            <ReadFromTopicResults
+                selectedTopic="aiven-topic"
+                isLoading={false}
+                records={[keyRecord]}
+                timeTakenMs={0}
+            />
+        )
+
+        // Assert
+        expect(screen.getAllByRole('cell')[2].textContent).toBe(expected)
+    })
+
     it('shows the loading indicator while records are being fetched', () => {
         render(
             <ReadFromTopicResults
