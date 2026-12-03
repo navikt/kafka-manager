@@ -89,13 +89,17 @@ class KafkaTopicOperationsService(
      * @param topicName navnet på Kafka-topicet.
      * @param partition partisjonsnummeret.
      * @param beforeOffset slett alle poster før denne forskyvningen.
-     * @throws ResponseStatusException hvis Kafka-topicet ikke støtter sletting, eller hvis slettingen mislykkes.
+     * @throws ResponseStatusException hvis offsetten er negativ, Kafka-topicet ikke støtter sletting,
+     * eller slettingen mislykkes.
      */
     fun deleteRecords(
         topicName: String,
         partition: Int,
         beforeOffset: Long,
     ) {
+        if (beforeOffset < 0) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "beforeOffset must be non-negative")
+        }
         val adminClient = kafkaClientFactory.createKafkaAdminClientForTopic(topicName)
         val topicPartition = TopicPartition(topicName, partition)
         val recordsToDelete = mapOf(topicPartition to RecordsToDelete.beforeOffset(beforeOffset))

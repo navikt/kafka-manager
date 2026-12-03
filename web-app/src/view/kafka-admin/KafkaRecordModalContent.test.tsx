@@ -15,6 +15,21 @@ const record: KafkaRecord = {
 describe('KafkaRecordModalContent layout', () => {
     afterEach(cleanup)
 
+    it('viser null og tomme headerverdier uten at de blandes sammen', () => {
+        // Arrange
+        const nullableHeaderRecord: KafkaRecord = {
+            ...record,
+            headers: [{name: 'nullable', value: null}, {name: 'empty', value: ''}]
+        }
+
+        // Act
+        render(<KafkaRecordModalContent record={nullableHeaderRecord}/>)
+
+        // Assert
+        expect(screen.getByText('Name=nullable Value=null')).toBeTruthy()
+        expect(screen.getByText('Name=empty Value=')).toBeTruthy()
+    })
+
     it('renders record metadata, headers, and a text payload', () => {
         render(<KafkaRecordModalContent record={record}/>)
 

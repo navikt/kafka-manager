@@ -28,7 +28,7 @@ export const KafkaRecordModalContent = (props: { record: KafkaRecord | null }) =
                         {headers.map((header, idx) => {
                             return (
                                 <li key={idx}>
-                                    Name={header.name} Value={header.value}
+                                    Name={header.name} Value={header.value ?? 'null'}
                                 </li>
                             )
                         })}
