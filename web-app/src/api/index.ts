@@ -105,7 +105,7 @@ export interface KafkaRecord {
 	value: string | null
 	timestamp: number
 	offset: number
-	headers: { name: string; value: string }[]
+	headers: { name: string; value: string | null }[]
 }
 
 export interface TopicPartitionOffset {
