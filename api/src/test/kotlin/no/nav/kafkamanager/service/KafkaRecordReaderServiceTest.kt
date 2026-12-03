@@ -6,6 +6,7 @@ import io.mockk.verify
 import no.nav.kafkamanager.controller.KafkaAdminController
 import no.nav.kafkamanager.domain.KafkaRecord
 import no.nav.kafkamanager.service.KafkaRecordReaderService.Companion.filterRecords
+import org.apache.kafka.clients.consumer.ConsumerRecord
 import org.apache.kafka.clients.consumer.ConsumerRecords
 import org.apache.kafka.clients.consumer.KafkaConsumer
 import org.apache.kafka.common.PartitionInfo
@@ -324,14 +325,14 @@ class KafkaRecordReaderServiceTest {
             every { consumer.position(first, any<Duration>()) } returns 100_000L
             every { consumer.position(second, any<Duration>()) } returns 2_000L
             every { consumer.position(empty, any<Duration>()) } returns 0L
-            val firstRecord = org.apache.kafka.clients.consumer.ConsumerRecord<Any?, Any?>(
-                "events", 0, 99_999L, "first", "value",
-            )
+            val firstRecords = (99_951L..99_999L).map {
+                ConsumerRecord<Any?, Any?>("events", 0, it, "first", "value")
+            }
             val secondRecord = org.apache.kafka.clients.consumer.ConsumerRecord<Any?, Any?>(
                 "events", 1, 1_999L, "second", "value",
             )
             every { consumer.poll(any<Duration>()) } returns ConsumerRecords(
-                mapOf(first to listOf(firstRecord), second to listOf(secondRecord)),
+                mapOf(first to firstRecords, second to listOf(secondRecord)),
                 emptyMap(),
             )
             val service = KafkaRecordReaderService(factory)
@@ -343,11 +344,183 @@ class KafkaRecordReaderServiceTest {
 
             // Assert
             assertEquals(setOf("first", "second"), records.map { it.key }.toSet())
+            assertEquals(50, records.size)
             verify { consumer.seek(first, 99_950L) }
             verify { consumer.seek(second, 1_980L) }
             verify { consumer.seek(empty, 0L) }
             verify(exactly = 1) { consumer.poll(any<Duration>()) }
             verify { consumer.pause(match { empty in it }) }
+            verify { consumer.close() }
+        }
+
+        @ParameterizedTest
+        @CsvSource("0, 100, 98", "900, 1000, 940", "0, 9223372036854775807, 0")
+        fun `Finner siste synlige post selv om de siste offsettene er hull`(
+            beginning: Long,
+            end: Long,
+            recordOffset: Long,
+        ) {
+            // Arrange
+            val partition = TopicPartition("events", 0)
+            val consumer = consumerWithOffsetGaps(
+                mapOf(0 to end),
+                listOf(ConsumerRecord("events", 0, recordOffset, "last", "value")),
+                mapOf(0 to beginning),
+            )
+            val factory = mockk<KafkaClientFactory>()
+            every { factory.createKafkaConsumerForTopic(null, "events") } returns consumer
+
+            // Act
+            val records = KafkaRecordReaderService(factory).readTopic(
+                KafkaAdminController.ReadTopicRequest("events", false, 0, 1, 0, null, fromEnd = true),
+            )
+
+            // Assert
+            assertEquals(listOf(recordOffset), records.map { it.offset })
+            verify(exactly = 1) { consumer.endOffsets(any<Collection<TopicPartition>>()) }
+            verify(exactly = 0) { consumer.seek(partition, match<Long> { it < beginning }) }
+            verify { consumer.close() }
+        }
+
+        @Test
+        fun `Beholder de nyeste filtrerte postene uten duplikater over flere vinduer og poller`() {
+            // Arrange
+            val consumerRecords = (179L..187L).map {
+                ConsumerRecord<Any?, Any?>("events", 0, it, "match", "value")
+            } + listOf(
+                ConsumerRecord<Any?, Any?>("events", 0, 190L, "skip", "value"),
+                ConsumerRecord<Any?, Any?>("events", 0, 198L, "match", "value"),
+                ConsumerRecord<Any?, Any?>("events", 0, 199L, "skip", "value"),
+                ConsumerRecord<Any?, Any?>("events", 0, 200L, "match-new", "value"),
+            )
+            val consumer = consumerWithOffsetGaps(mapOf(0 to 200L), consumerRecords, batchSize = 2)
+            val factory = mockk<KafkaClientFactory>()
+            every { factory.createKafkaConsumerForTopic(null, "events") } returns consumer
+
+            // Act
+            val records = KafkaRecordReaderService(factory).readTopic(
+                KafkaAdminController.ReadTopicRequest(
+                    "events", false, 0, 3, 0, KafkaAdminController.RecordFilter("match"), fromEnd = true,
+                ),
+            )
+
+            // Assert
+            assertEquals(listOf(186L, 187L, 198L), records.map { it.offset }.sorted())
+            verify { consumer.close() }
+        }
+
+        @Test
+        fun `Søker bakover i hver partisjon og gjenopptar pausede partisjoner`() {
+            // Arrange
+            val first = TopicPartition("events", 0)
+            val second = TopicPartition("events", 1)
+            val consumerRecords = listOf(
+                ConsumerRecord<Any?, Any?>("events", 0, 910L, "first-old", "value"),
+                ConsumerRecord<Any?, Any?>("events", 0, 950L, "first-new", "value"),
+                ConsumerRecord<Any?, Any?>("events", 1, 10L, "second-old", "value"),
+                ConsumerRecord<Any?, Any?>("events", 1, 18L, "second-new", "value"),
+            )
+            val consumer = consumerWithOffsetGaps(
+                mapOf(0 to 1000L, 1 to 20L),
+                consumerRecords,
+                mapOf(0 to 900L, 1 to 10L),
+            )
+            val factory = mockk<KafkaClientFactory>()
+            every { factory.createKafkaConsumerForTopic(null, "events") } returns consumer
+
+            // Act
+            val records = KafkaRecordReaderService(factory).readTopic(
+                KafkaAdminController.ReadTopicRequest("events", true, 0, 4, 0, null, fromEnd = true),
+            )
+
+            // Assert
+            assertEquals(setOf("first-old", "first-new", "second-old", "second-new"), records.map { it.key }.toSet())
+            assertEquals(4, records.size)
+            verify { consumer.resume(match { first in it }) }
+            verify { consumer.resume(match { second in it }) }
+            verify(exactly = 0) { consumer.seek(first, match<Long> { it < 900L }) }
+            verify(exactly = 0) { consumer.seek(second, match<Long> { it < 10L }) }
+            verify { consumer.close() }
+        }
+
+        @Test
+        fun `Returnerer tilgjengelige poster og stopper ved starten når maksimum ikke kan fylles`() {
+            // Arrange
+            val partition = TopicPartition("events", 0)
+            val consumer = consumerWithOffsetGaps(
+                mapOf(0 to 100L),
+                listOf(
+                    ConsumerRecord("events", 0, 91L, "old", "value"),
+                    ConsumerRecord("events", 0, 98L, "new", "value"),
+                ),
+                mapOf(0 to 90L),
+            )
+            val factory = mockk<KafkaClientFactory>()
+            every { factory.createKafkaConsumerForTopic(null, "events") } returns consumer
+
+            // Act
+            val records = KafkaRecordReaderService(factory).readTopic(
+                KafkaAdminController.ReadTopicRequest("events", false, 0, 4, 0, null, fromEnd = true),
+            )
+
+            // Assert
+            assertEquals(listOf(91L, 98L), records.map { it.offset }.sorted())
+            verify { consumer.seek(partition, 90L) }
+            verify { consumer.close() }
+        }
+
+        @Test
+        fun `Stopper ved starten når ingen poster matcher filteret`() {
+            // Arrange
+            val partition = TopicPartition("events", 0)
+            val consumer = consumerWithOffsetGaps(
+                mapOf(0 to 10L),
+                listOf(ConsumerRecord("events", 0, 1L, "skip", "value")),
+            )
+            val factory = mockk<KafkaClientFactory>()
+            every { factory.createKafkaConsumerForTopic(null, "events") } returns consumer
+
+            // Act
+            val records = KafkaRecordReaderService(factory).readTopic(
+                KafkaAdminController.ReadTopicRequest(
+                    "events", false, 0, 1, 0, KafkaAdminController.RecordFilter("missing"), fromEnd = true,
+                ),
+            )
+
+            // Assert
+            assertTrue(records.isEmpty())
+            verify { consumer.seek(partition, 0L) }
+            verify { consumer.close() }
+        }
+
+        @Test
+        fun `Beholder tidsbudsjettet og returnerer gateway timeout under bakoversøk`() {
+            // Arrange
+            val consumer = mockk<KafkaConsumer<Any?, Any?>>(relaxed = true)
+            val factory = mockk<KafkaClientFactory>()
+            every { factory.createKafkaConsumerForTopic(null, "events") } returns consumer
+            val partition = TopicPartition("events", 0)
+            every { consumer.beginningOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 0L)
+            every { consumer.endOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 100L)
+            every { consumer.poll(any<Duration>()) } returns ConsumerRecords(emptyMap(), emptyMap())
+            val timeouts = mutableListOf<Duration>()
+            val timeout = TimeoutException("Position lookup timed out during backfill")
+            every { consumer.position(partition, capture(timeouts)) } returns 100L andThenThrows timeout
+
+            // Act
+            val exception = assertThrows<ResponseStatusException> {
+                KafkaRecordReaderService(factory).readTopic(
+                    KafkaAdminController.ReadTopicRequest("events", false, 0, 1, 0, null, fromEnd = true),
+                )
+            }
+
+            // Assert
+            assertEquals(HttpStatus.GATEWAY_TIMEOUT, exception.statusCode)
+            assertSame(timeout, exception.cause)
+            assertEquals(2, timeouts.size)
+            assertTrue(timeouts.all { !it.isNegative && !it.isZero && it <= Duration.ofSeconds(30) })
+            assertTrue(timeouts[1] < timeouts[0])
+            verify { consumer.seek(partition, 98L) }
             verify { consumer.close() }
         }
 
@@ -516,6 +689,59 @@ class KafkaRecordReaderServiceTest {
     }
 
     private companion object {
+        fun consumerWithOffsetGaps(
+            endOffsets: Map<Int, Long>,
+            records: List<ConsumerRecord<Any?, Any?>>,
+            beginningOffsets: Map<Int, Long> = endOffsets.mapValues { 0L },
+            batchSize: Int = 100,
+        ): KafkaConsumer<Any?, Any?> {
+            val consumer = mockk<KafkaConsumer<Any?, Any?>>(relaxed = true)
+            val ends = endOffsets.mapKeys { TopicPartition("events", it.key) }
+            val beginnings = beginningOffsets.mapKeys { TopicPartition("events", it.key) }
+            val positions = mutableMapOf<TopicPartition, Long>()
+            val assigned = mutableSetOf<TopicPartition>()
+            val paused = mutableSetOf<TopicPartition>()
+            var polls = 0
+            every { consumer.partitionsFor("events") } returns endOffsets.keys.map {
+                PartitionInfo("events", it, null, emptyArray(), emptyArray())
+            }
+            every { consumer.beginningOffsets(any<Collection<TopicPartition>>()) } returns beginnings
+            every { consumer.endOffsets(any<Collection<TopicPartition>>()) } returns ends
+            every { consumer.assign(any<Collection<TopicPartition>>()) } answers {
+                assigned.clear()
+                assigned.addAll(firstArg<Collection<TopicPartition>>())
+            }
+            every { consumer.seek(any(), any<Long>()) } answers {
+                positions[firstArg()] = secondArg()
+            }
+            every { consumer.pause(any<Collection<TopicPartition>>()) } answers {
+                paused.addAll(firstArg<Collection<TopicPartition>>())
+            }
+            every { consumer.resume(any<Collection<TopicPartition>>()) } answers {
+                paused.removeAll(firstArg<Collection<TopicPartition>>().toSet())
+            }
+            every { consumer.position(any(), any<Duration>()) } answers {
+                positions.getValue(firstArg())
+            }
+            every { consumer.poll(any<Duration>()) } answers {
+                assertTrue(++polls <= 200, "Leseren må gjøre fremgang mellom pollene")
+                val batch = (assigned - paused).associateWith { partition ->
+                    val available = records
+                        .filter { it.partition() == partition.partition() && it.offset() >= positions.getValue(partition) }
+                        .sortedBy { it.offset() }
+                    val fetched = available.take(batchSize)
+                    positions[partition] = if (available.size > fetched.size) {
+                        fetched.last().offset() + 1
+                    } else {
+                        maxOf(ends.getValue(partition), fetched.lastOrNull()?.offset()?.plus(1) ?: 0L)
+                    }
+                    fetched
+                }
+                ConsumerRecords(batch, emptyMap())
+            }
+            return consumer
+        }
+
         val sampleRecords = listOf(
             KafkaRecord(0, "", "", emptyList(), 123, 123),
             KafkaRecord(0, null, null, emptyList(), 123, 124),
