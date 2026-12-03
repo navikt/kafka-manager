@@ -63,7 +63,7 @@ export const KafkaAdmin = () => {
                 <UNSAFE_Combobox
                     label="Select Kafka Topic"
                     options={sortedTopics.map(topic => topic.name)}
-                    onToggleSelected={option => setSelectedTopic(option)}
+                    onToggleSelected={(option, isSelected) => setSelectedTopic(isSelected ? option : null)}
                     selectedOptions={selectedTopic ? [selectedTopic] : []}
                     isMultiSelect={false}
                     shouldAutocomplete={true}
