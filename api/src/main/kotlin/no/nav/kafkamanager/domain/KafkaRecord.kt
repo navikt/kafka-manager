@@ -11,5 +11,5 @@ data class KafkaRecord(
 
 data class KafkaRecordHeader(
     val name: String,
-    val value: String,
+    val value: String?,
 )

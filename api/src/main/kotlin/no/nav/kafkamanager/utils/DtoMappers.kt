@@ -29,6 +29,6 @@ object DtoMappers {
 
     private fun toRecordHeader(header: Header): KafkaRecordHeader = KafkaRecordHeader(
         name = header.key(),
-        value = String(header.value()),
+        value = header.value()?.let { String(it) },
     )
 }
