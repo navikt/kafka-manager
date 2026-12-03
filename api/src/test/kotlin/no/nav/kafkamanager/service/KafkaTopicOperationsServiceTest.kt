@@ -22,6 +22,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.http.HttpStatus
 import org.springframework.web.server.ResponseStatusException
 
@@ -149,8 +151,9 @@ class KafkaTopicOperationsServiceTest {
     /** Tester sletting av poster før en oppgitt offsett. */
     @Nested
     inner class RecordDeletion {
-        @Test
-        fun `Sletter poster før oppgitt offsett for riktig partisjon`() {
+        @ParameterizedTest
+        @ValueSource(longs = [0, 25])
+        fun `Sletter poster før oppgitt offsett for riktig partisjon`(beforeOffset: Long) {
             // Arrange
             val admin = mockk<AdminClient>(relaxed = true)
             val factory = mockk<KafkaClientFactory>()
@@ -162,15 +165,38 @@ class KafkaTopicOperationsServiceTest {
             val service = service(factory)
 
             // Act
-            service.deleteRecords("aiven-topic", 2, 25)
+            service.deleteRecords("aiven-topic", 2, beforeOffset)
 
             // Assert
             verify { admin.deleteRecords(capture(requestedDeletion)) }
             assertEquals(
-                mapOf(TopicPartition("aiven-topic", 2) to RecordsToDelete.beforeOffset(25)),
+                mapOf(TopicPartition("aiven-topic", 2) to RecordsToDelete.beforeOffset(beforeOffset)),
                 requestedDeletion.captured,
             )
             verify { admin.close() }
+        }
+
+        @ParameterizedTest
+        @ValueSource(longs = [-1, -2, Long.MIN_VALUE])
+        fun `Avviser negativ sletteoffset før en Kafka-klient opprettes`(beforeOffset: Long) {
+            // Arrange
+            val admin = mockk<AdminClient>(relaxed = true)
+            val factory = mockk<KafkaClientFactory>()
+            every { factory.createKafkaAdminClientForTopic("aiven-topic") } returns admin
+            val deleteResult = mockk<DeleteRecordsResult>()
+            every { admin.deleteRecords(any()) } returns deleteResult
+            every { deleteResult.all() } returns KafkaFuture.completedFuture(null)
+            val service = service(factory)
+
+            // Act
+            val exception = assertThrows<ResponseStatusException> {
+                service.deleteRecords("aiven-topic", 0, beforeOffset)
+            }
+
+            // Assert
+            assertEquals(HttpStatus.BAD_REQUEST, exception.statusCode)
+            verify(exactly = 0) { factory.createKafkaAdminClientForTopic(any()) }
+            verify(exactly = 0) { admin.deleteRecords(any()) }
         }
 
         @Test
