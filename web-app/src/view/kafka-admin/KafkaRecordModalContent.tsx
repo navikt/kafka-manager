@@ -27,7 +27,7 @@ export const KafkaRecordModalContent = (props: { record: KafkaRecord | null }) =
             <div className="blokk-m">
                 <TextField label="Partition" value={partition} readOnly={true}/>
                 <TextField label="Offset" value={offset} readOnly={true}/>
-                <TextField label="Key" value={key || 'NO_KEY'} readOnly={true}/>
+                <TextField label="Key" value={key ?? 'NO_KEY'} readOnly={true}/>
                 <TextField label="Timestamp" value={toTimestamp(timestamp)} readOnly={true}/>
 
                 <Label htmlFor="label">Headers</Label>
