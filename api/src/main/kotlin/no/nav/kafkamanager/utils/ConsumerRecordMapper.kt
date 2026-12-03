@@ -1,6 +1,6 @@
 package no.nav.kafkamanager.utils
 
-import no.nav.common.json.JsonUtils
+import org.apache.avro.generic.GenericData
 import org.apache.avro.generic.GenericRecord
 import org.apache.kafka.clients.consumer.ConsumerRecord
 import java.util.UUID
@@ -29,13 +29,7 @@ object ConsumerRecordMapper {
         is Long -> keyOrValue.toString()
         is Short -> keyOrValue.toString()
         is UUID -> keyOrValue.toString()
-        is GenericRecord -> JsonUtils.toJson(getRecordKeyValues(keyOrValue))
+        is GenericRecord -> GenericData.get().toString(keyOrValue)
         else -> keyOrValue.toString()
     }
-
-    private fun getRecordKeyValues(genericRecord: GenericRecord): Map<String, String> =
-        genericRecord.schema.fields.fold(emptyMap()) { m, field ->
-            val v = genericRecord[field.name()]?.toString() ?: ""
-            m + (field.name() to v)
-        }
 }
