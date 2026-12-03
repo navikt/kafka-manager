@@ -65,7 +65,37 @@ describe('KafkaRecordModalContent payload', () => {
         }
     )
 
-    it.each(['{"answer":42}', '[42]', '{}', '[]'])('beholder JSON-visningen for objekter og arrayer: %s', value => {
+    it.each([
+        '{"id":9007199254740993}',
+        '{"id":-9007199254740993}',
+        '{"id":9223372036854775807}',
+        '{"id":-9223372036854775808}',
+        '{"id":9007199254740992}',
+        '{"id":-9007199254740992}',
+        '{\n  "nested": {"ids": [9007199254740993, null]}\n}',
+        '[{"id":9007199254740993}]'
+    ])('viser original JSON-tekst for usikre heltall: %s', value => {
+        // Arrange
+        const payloadRecord: KafkaRecord = {...record, value}
+
+        // Act
+        const {container} = render(<KafkaRecordModalContent record={payloadRecord}/>)
+
+        // Assert
+        expect((screen.getByLabelText('Payload') as HTMLTextAreaElement).value).toBe(value)
+        expect(container.querySelector('.react-json-view')).toBeNull()
+    })
+
+    it.each([
+        '{"answer":42}',
+        '[42]',
+        '{}',
+        '[]',
+        '{"id":9007199254740991}',
+        '{"id":-9007199254740991}',
+        '{"id":"9007199254740993"}',
+        '{"ratio":1.5}'
+    ])('beholder JSON-visningen for objekter og arrayer: %s', value => {
         // Arrange
         const payloadRecord: KafkaRecord = {...record, value}
 
