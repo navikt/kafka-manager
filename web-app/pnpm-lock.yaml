@@ -170,20 +170,20 @@ importers:
   .:
     dependencies:
       '@microlink/react-json-view':
-        specifier: 1.31.52
-        version: 1.31.52(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 1.31.53
+        version: 1.31.53(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@navikt/aksel-icons':
-        specifier: 8.23.2
-        version: 8.23.2
+        specifier: 8.24.0
+        version: 8.24.0
       '@navikt/ds-css':
-        specifier: 8.23.2
-        version: 8.23.2
+        specifier: 8.24.0
+        version: 8.24.0
       '@navikt/ds-react':
-        specifier: 8.23.2
-        version: 8.23.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 8.24.0
+        version: 8.24.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@navikt/ds-tokens':
-        specifier: 8.23.2
-        version: 8.23.2
+        specifier: 8.24.0
+        version: 8.24.0
       '@tanstack/react-query':
         specifier: 5.108.4
         version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
@@ -418,8 +418,8 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@microlink/react-json-view@1.31.52':
-    resolution: {integrity: sha512-jvOYtuo+y/7TqdLd+5OEHYF/RROjKli1DWdibVmmntQyuBNkr1NKDFsDOC+fA/PmBfRLkW8aBzDwKZvYWX4hoQ==}
+  '@microlink/react-json-view@1.31.53':
+    resolution: {integrity: sha512-7vw1whyQ6DCb21QfWoT71HRhxqeGSnfe251CsaDznHfivjm65CpSbyAY/OFdPIZMuiFcHEgEoQQPRQtV2p+Sbw==}
     engines: {node: '>=17'}
     peerDependencies:
       react: '>= 15'
@@ -432,14 +432,14 @@ packages:
     resolution: {integrity: sha512-+ISPERIRIHhSVnFQRGCP9jDJXxn0/z2+pWWbXUym6JUfpUCRW2Pvro4P9RBKGYUKTKAULszKurKMTQIsaJUIgQ==}
     engines: {node: '>=22'}
 
-  '@navikt/aksel-icons@8.23.2':
-    resolution: {integrity: sha512-xeDJGv3KirGHu81ia2SCQ3unA198f0JuOUgyYVD+XYP2L9e82GsTNmC10CUjksLjK6JZgcrdJmYY7yOTJIRx2g==}
+  '@navikt/aksel-icons@8.24.0':
+    resolution: {integrity: sha512-Idx1iSyyzP1cvc0p6bNo/aAMN23gdj1CBvP3OTbUSfy/PFJNCrd9B9PMpz5V+FMDtc4Ii1oH8TGtuUuZP3psSQ==}
 
-  '@navikt/ds-css@8.23.2':
-    resolution: {integrity: sha512-rpENJsItsRplriuvuipTQDPF/JKgp2Vmp1940nCUcnN+V/++DvQ9jFUXJ1YsQoysaJF6Fl8oMSI1rNn2eVZVZA==}
+  '@navikt/ds-css@8.24.0':
+    resolution: {integrity: sha512-3ZOiD48WtJ7pXQopVN2KSYDREY5qO1D7xWFj6X8vNRDTYHgw51N2Oq07OEe9sNcDjvJd/sk5rD3NET+Hq/4bBw==}
 
-  '@navikt/ds-react@8.23.2':
-    resolution: {integrity: sha512-w0cYhoJRaBqaCN8mruQNAb6tR2bRbbCA+JhSUe0BK3Yj1xWoYVAGOo0gO9wApe30eU4q2qaq1Kons01BjbudmA==}
+  '@navikt/ds-react@8.24.0':
+    resolution: {integrity: sha512-WHdw1SmYVKZxZzI7ybVszk/DcQn4lDSVqNQ5n94I2fY2ewCzpZUDgEzjtG82kSVdi6Eoe/CNYCmYbL7evYQLCw==}
     peerDependencies:
       '@types/react': ^17.0.30 || ^18 || ^19
       react: ^17 || ^18 || ^19
@@ -448,8 +448,8 @@ packages:
       '@types/react':
         optional: true
 
-  '@navikt/ds-tokens@8.23.2':
-    resolution: {integrity: sha512-ShgPiGRUOCyLEn0w7RpkAZJFUhZSKBDTOIhNJpRUO0zbVP0OzpFERsF2zMrcUv7Bk8DAqosxQeaXSHu+lX+Slg==}
+  '@navikt/ds-tokens@8.24.0':
+    resolution: {integrity: sha512-s5rMY2WdKXp/gxv/9sQ3gX/wqie+hDCXK+86xcxSf4+L9Drjk54AX0vCiI0ygl2yPPf6wsP4O8hd1Exo1ARwqA==}
 
   '@open-draft/until@3.0.1':
     resolution: {integrity: sha512-s7/9ELP4aP9YZtW7RJaa0Xf3RISaRH9+EFN18FtykJYRHGNrl8f9ymvoNXzjhrjmftFvkQudtuDU9RYhk0xs3A==}
@@ -1761,7 +1761,7 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@microlink/react-json-view@1.31.52(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@microlink/react-json-view@1.31.53(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       react: 19.3.1
       react-base16-styling: 0.10.0
@@ -1784,16 +1784,16 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@navikt/aksel-icons@8.23.2': {}
+  '@navikt/aksel-icons@8.24.0': {}
 
-  '@navikt/ds-css@8.23.2': {}
+  '@navikt/ds-css@8.24.0': {}
 
-  '@navikt/ds-react@8.23.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@navikt/ds-react@8.24.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@floating-ui/react': 0.27.20(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@floating-ui/react-dom': 2.1.9(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@navikt/aksel-icons': 8.23.2
-      '@navikt/ds-tokens': 8.23.2
+      '@navikt/aksel-icons': 8.24.0
+      '@navikt/ds-tokens': 8.24.0
       date-fns: 4.4.0
       react: 19.3.1
       react-day-picker: 10.0.2(@types/react@19.3.3)(react@19.3.1)
@@ -1801,7 +1801,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.3
 
-  '@navikt/ds-tokens@8.23.2': {}
+  '@navikt/ds-tokens@8.24.0': {}
 
   '@open-draft/until@3.0.1': {}
 
