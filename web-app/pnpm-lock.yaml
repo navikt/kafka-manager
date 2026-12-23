@@ -170,8 +170,8 @@ importers:
   .:
     dependencies:
       '@microlink/react-json-view':
-        specifier: 1.31.58
-        version: 1.31.58(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 1.31.59
+        version: 1.31.59(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@navikt/aksel-icons':
         specifier: 8.24.0
         version: 8.24.0
@@ -418,8 +418,8 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@microlink/react-json-view@1.31.58':
-    resolution: {integrity: sha512-Xn/gpiKzUPlonEqVTB1RniiVxIAXrSMiyCbqSpLMu/gWoScYOwmP9h3ca2NRl7/rmDRfRcm/TN4hLQY3DzSpxQ==}
+  '@microlink/react-json-view@1.31.59':
+    resolution: {integrity: sha512-OJLWl+vod4cPvEVhw5mfa3+OdqXx3V8g15R5g/GyWDG9BF273M+8rJnMkHUJwipJq9BtMfF7aPJIF4/roLhLWg==}
     engines: {node: '>=17'}
     peerDependencies:
       react: '>= 15'
@@ -1761,7 +1761,7 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@microlink/react-json-view@1.31.58(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@microlink/react-json-view@1.31.59(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       react: 19.3.1
       react-base16-styling: 0.10.0
