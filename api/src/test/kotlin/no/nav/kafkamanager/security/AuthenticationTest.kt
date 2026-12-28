@@ -4,7 +4,9 @@ import com.ninjasquad.springmockk.MockkBean
 import io.mockk.justRun
 import io.mockk.verify
 import jakarta.servlet.http.Cookie
-import no.nav.kafkamanager.adapter.inbound.web.KafkaAdminController
+import no.nav.kafkamanager.adapter.inbound.web.KafkaConsumerGroupController
+import no.nav.kafkamanager.adapter.inbound.web.KafkaRecordReadController
+import no.nav.kafkamanager.adapter.inbound.web.KafkaTopicOperationsController
 import no.nav.kafkamanager.adapter.inbound.web.SetConsumerOffsetRequest
 import no.nav.kafkamanager.application.service.KafkaConsumerGroupService
 import no.nav.kafkamanager.application.service.KafkaRecordReaderService
@@ -40,7 +42,11 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 /** Tester autentisering av beskyttede applikasjonsendepunkter. */
 @EnableWebSecurity
 @WebMvcTest(
-    controllers = [KafkaAdminController::class],
+    controllers = [
+        KafkaTopicOperationsController::class,
+        KafkaConsumerGroupController::class,
+        KafkaRecordReadController::class,
+    ],
     properties = [
         "app.oauth2.callback-path=/oauth2/callback",
         "spring.security.oauth2.client.registration.azure.client-id=test-client",
