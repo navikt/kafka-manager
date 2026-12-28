@@ -1,5 +1,6 @@
 package no.nav.kafkamanager.application.service
 
+import no.nav.kafkamanager.application.ApplicationService
 import no.nav.kafkamanager.application.error.InvalidRecordLimitException
 import no.nav.kafkamanager.application.model.ReadTopicQuery
 import no.nav.kafkamanager.application.port.outbound.KafkaRecordReadPort
@@ -11,6 +12,7 @@ import no.nav.kafkamanager.domain.KafkaRecordLimits
  *
  * @param kafkaRecordReadPort utfører lesing av Kafka-poster.
  */
+@ApplicationService
 class KafkaRecordReaderService(
     private val kafkaRecordReadPort: KafkaRecordReadPort,
 ) {

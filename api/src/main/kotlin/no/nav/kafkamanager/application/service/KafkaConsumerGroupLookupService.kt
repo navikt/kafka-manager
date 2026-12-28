@@ -1,5 +1,6 @@
 package no.nav.kafkamanager.application.service
 
+import no.nav.kafkamanager.application.ApplicationService
 import no.nav.kafkamanager.application.port.outbound.ConsumerGroupPort
 
 /**
@@ -7,6 +8,7 @@ import no.nav.kafkamanager.application.port.outbound.ConsumerGroupPort
  *
  * @param consumerGroupPort leverer oppslag av consumer-grupper fra Kafka.
  */
+@ApplicationService
 class KafkaConsumerGroupLookupService(
     private val consumerGroupPort: ConsumerGroupPort,
 ) {

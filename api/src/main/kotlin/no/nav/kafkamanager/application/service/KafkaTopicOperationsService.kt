@@ -1,5 +1,6 @@
 package no.nav.kafkamanager.application.service
 
+import no.nav.kafkamanager.application.ApplicationService
 import no.nav.kafkamanager.application.error.NegativeRecordDeletionOffsetException
 import no.nav.kafkamanager.application.model.PartitionOffset
 import no.nav.kafkamanager.application.port.outbound.KafkaTopicOperationsPort
@@ -12,6 +13,7 @@ import no.nav.kafkamanager.domain.AvailableTopic
  * @param kafkaTopicOperationsPort utfører topic-operasjoner mot Kafka.
  * @param appConfig inneholder konfigurasjonen av tilgjengelige Kafka-topics.
  */
+@ApplicationService
 class KafkaTopicOperationsService(
     private val kafkaTopicOperationsPort: KafkaTopicOperationsPort,
     private val appConfig: AppConfig,

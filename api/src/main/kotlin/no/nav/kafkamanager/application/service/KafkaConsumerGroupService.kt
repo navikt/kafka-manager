@@ -1,5 +1,6 @@
 package no.nav.kafkamanager.application.service
 
+import no.nav.kafkamanager.application.ApplicationService
 import no.nav.kafkamanager.application.policy.KafkaTopicConfiguration
 import no.nav.kafkamanager.application.port.outbound.ConsumerGroupPort
 import no.nav.kafkamanager.domain.ConsumerOffset
@@ -11,6 +12,7 @@ import no.nav.kafkamanager.domain.ConsumerOffset
  * @param consumerGroupPort henter og oppdaterer consumer-gruppedata i Kafka.
  * @param kafkaConsumerGroupLookupService håndterer oppslag av grupper per topic.
  */
+@ApplicationService
 class KafkaConsumerGroupService(
     private val kafkaTopicConfiguration: KafkaTopicConfiguration,
     private val consumerGroupPort: ConsumerGroupPort,
