@@ -170,8 +170,8 @@ importers:
   .:
     dependencies:
       '@microlink/react-json-view':
-        specifier: 1.31.60
-        version: 1.31.60(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 1.31.61
+        version: 1.31.61(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@navikt/aksel-icons':
         specifier: 8.24.0
         version: 8.24.0
@@ -185,8 +185,8 @@ importers:
         specifier: 8.24.0
         version: 8.24.0
       '@tanstack/react-query':
-        specifier: 5.108.8
-        version: 5.108.8(@types/react@19.3.4)(react@19.3.1)
+        specifier: 5.108.9
+        version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
       classnames:
         specifier: 2.5.1
         version: 2.5.1
@@ -418,8 +418,8 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@microlink/react-json-view@1.31.60':
-    resolution: {integrity: sha512-zGKQu6Ztr+C4xfmMaC6N5IQSeCAs2B5yQWMk7vszoMej8apnAVwpi+3CBDMWxYAOW/DRfMHUaVP4HBFcc1uWmg==}
+  '@microlink/react-json-view@1.31.61':
+    resolution: {integrity: sha512-ZJPNkPM1yzvABcWNmwjr4yR2jrvUmqnRo/NfgH1Q2s5aihSAr7YOJAFU407vfA0Y/0tq68FJ5ATLaWKcw6vasQ==}
     engines: {node: '>=17'}
     peerDependencies:
       react: '>= 15'
@@ -561,11 +561,11 @@ packages:
   '@rolldown/pluginutils@1.1.1':
     resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
 
-  '@tanstack/query-core@5.108.8':
-    resolution: {integrity: sha512-oApytzRNEEVTo+dA+a0vWyhFyQ5ohCo/4en6mSbm6pAdfB1jt2UAlIndfQXdaIyiup9RC8c5kd7UoRzQqQWUkQ==}
+  '@tanstack/query-core@5.108.9':
+    resolution: {integrity: sha512-ymbA7PTXmWQPAxCnw6FyOzsQuUQih6RbA0SE3hUIVitjIbgR0uni2RBg/hmCs5TiPJlQTidtDfwK6DRUrb7zRw==}
 
-  '@tanstack/react-query@5.108.8':
-    resolution: {integrity: sha512-SR6awJE2mGumbo3n2qRa77YNYkMAczyeuDPuHPhnXGZNb5V48zEz2w2i9Lk9vXFwqNU6IAuOnkSGC8ytft5erg==}
+  '@tanstack/react-query@5.108.9':
+    resolution: {integrity: sha512-YXyY8FDAJhBCoHvvHjbNCHsjIOgUMNMMmzrV+SMGzkMrLtxFOgPP7C0bvtEOQhYFmNqWVQa07xf93IbaX8aiww==}
     peerDependencies:
       '@types/react': ^18 || ^19
       react: ^18 || ^19
@@ -1761,7 +1761,7 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@microlink/react-json-view@1.31.60(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@microlink/react-json-view@1.31.61(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       react: 19.3.1
       react-base16-styling: 0.10.0
@@ -1859,11 +1859,11 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.1': {}
 
-  '@tanstack/query-core@5.108.8': {}
+  '@tanstack/query-core@5.108.9': {}
 
-  '@tanstack/react-query@5.108.8(@types/react@19.3.4)(react@19.3.1)':
+  '@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1)':
     dependencies:
-      '@tanstack/query-core': 5.108.8
+      '@tanstack/query-core': 5.108.9
       react: 19.3.1
     optionalDependencies:
       '@types/react': 19.3.4
