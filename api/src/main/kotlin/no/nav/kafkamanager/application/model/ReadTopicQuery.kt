@@ -9,8 +9,3 @@ data class ReadTopicQuery(
     val filter: RecordFilter?,
     val fromEnd: Boolean = false,
 )
-
-@JvmInline
-value class RecordFilter(
-    val text: String,
-)

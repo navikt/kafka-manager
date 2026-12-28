@@ -1,11 +1,10 @@
 package no.nav.kafkamanager.adapter.inbound.web
 
-import no.nav.kafkamanager.application.service.KafkaConsumerGroupService
 import no.nav.kafkamanager.application.error.InvalidRecordLimitException
 import no.nav.kafkamanager.application.model.ReadTopicQuery
-import no.nav.kafkamanager.application.model.RecordFilter as ApplicationRecordFilter
-import no.nav.kafkamanager.application.service.KafkaTopicOperationsService
+import no.nav.kafkamanager.application.service.KafkaConsumerGroupService
 import no.nav.kafkamanager.application.service.KafkaRecordReaderService
+import no.nav.kafkamanager.application.service.KafkaTopicOperationsService
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
@@ -13,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import no.nav.kafkamanager.application.model.RecordFilter as ApplicationRecordFilter
 
 /**
  * Eksponerer endepunkter for oppslag og operasjoner på Kafka-topics.
@@ -162,5 +162,4 @@ class KafkaAdminController(
             beforeOffset = request.beforeOffset,
         )
     }
-
 }
