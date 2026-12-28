@@ -10,13 +10,11 @@ import no.nav.kafkamanager.domain.ConsumerOffset
  *
  * @param kafkaTopicConfiguration validerer topic-oppslag for adminoperasjoner.
  * @param consumerGroupPort henter og oppdaterer consumer-gruppedata i Kafka.
- * @param kafkaConsumerGroupLookupService håndterer oppslag av grupper per topic.
  */
 @ApplicationService
 class KafkaConsumerGroupService(
     private val kafkaTopicConfiguration: KafkaTopicConfiguration,
     private val consumerGroupPort: ConsumerGroupPort,
-    private val kafkaConsumerGroupLookupService: KafkaConsumerGroupLookupService,
 ) {
     /**
      * Henter sorterte ID-er for consumer-grupper som har committed offsets for Kafka-topicet.
@@ -28,8 +26,8 @@ class KafkaConsumerGroupService(
      */
     fun getConsumerGroups(topicName: String): List<String> {
         kafkaTopicConfiguration.validateKafkaAdminTopic(topicName)
-        return kafkaConsumerGroupLookupService
-            .getAivenGroupsByTopic()[topicName]
+        return consumerGroupPort
+            .getConsumerGroupsByTopic()[topicName]
             .orEmpty()
     }
 

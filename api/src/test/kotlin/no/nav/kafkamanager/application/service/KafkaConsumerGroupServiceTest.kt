@@ -173,7 +173,6 @@ class KafkaConsumerGroupServiceTest {
             context.beanFactory.registerSingleton("kafkaTopicConfiguration", KafkaTopicConfiguration(appConfig))
             context.register(
                 KafkaConsumerGroupAdapter::class.java,
-                KafkaConsumerGroupLookupService::class.java,
                 KafkaConsumerGroupService::class.java,
             )
             context.refresh()
@@ -242,7 +241,6 @@ class KafkaConsumerGroupServiceTest {
             context.beanFactory.registerSingleton("kafkaTopicConfiguration", KafkaTopicConfiguration(appConfig))
             context.register(
                 KafkaConsumerGroupAdapter::class.java,
-                KafkaConsumerGroupLookupService::class.java,
                 KafkaConsumerGroupService::class.java,
             )
             context.refresh()
@@ -338,12 +336,10 @@ class KafkaConsumerGroupServiceTest {
         fun `Propagerer oppslagsfeil fra consumer-group-porten uendret`() {
             // Arrange
             val consumerGroupPort = mockk<ConsumerGroupPort>()
-            val lookupService = mockk<KafkaConsumerGroupLookupService>()
             val kafkaTopicConfiguration = KafkaTopicConfiguration(appConfig)
             val service = KafkaConsumerGroupService(
                 kafkaTopicConfiguration = kafkaTopicConfiguration,
                 consumerGroupPort = consumerGroupPort,
-                kafkaConsumerGroupLookupService = lookupService,
             )
             val failure = IllegalStateException("synthetic consumer offset failure")
             every {
@@ -369,12 +365,10 @@ class KafkaConsumerGroupServiceTest {
         fun `Propagerer oppdateringsfeil fra consumer-group-porten uendret`() {
             // Arrange
             val consumerGroupPort = mockk<ConsumerGroupPort>()
-            val lookupService = mockk<KafkaConsumerGroupLookupService>()
             val kafkaTopicConfiguration = KafkaTopicConfiguration(appConfig)
             val service = KafkaConsumerGroupService(
                 kafkaTopicConfiguration = kafkaTopicConfiguration,
                 consumerGroupPort = consumerGroupPort,
-                kafkaConsumerGroupLookupService = lookupService,
             )
             val failure = IllegalStateException("synthetic set offset failure")
             every {
@@ -406,7 +400,6 @@ class KafkaConsumerGroupServiceTest {
         return KafkaConsumerGroupService(
             kafkaTopicConfiguration = KafkaTopicConfiguration(appConfig),
             consumerGroupPort = consumerGroupPort,
-            kafkaConsumerGroupLookupService = KafkaConsumerGroupLookupService(consumerGroupPort),
         )
     }
 
