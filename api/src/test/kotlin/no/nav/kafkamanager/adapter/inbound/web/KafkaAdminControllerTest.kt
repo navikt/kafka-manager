@@ -150,6 +150,7 @@ constructor(
             result
                 .andExpect(status().isInternalServerError)
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(500))
                 .andExpect(jsonPath("$.detail").value("Failed to delete records"))
                 .andExpect(content().string(not(containsString(sensitiveDetail))))
             verify(exactly = 1) {

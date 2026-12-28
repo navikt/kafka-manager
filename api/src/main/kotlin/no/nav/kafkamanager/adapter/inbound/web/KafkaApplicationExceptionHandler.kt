@@ -11,9 +11,17 @@ import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.slf4j.LoggerFactory
 
+/**
+ * Mapper applikasjonsfeil til RFC 9457 `application/problem+json`.
+ *
+ * Interne detaljer fra underliggende Kafka-feil eksponeres ikke i responsen.
+ */
 @RestControllerAdvice
 class KafkaApplicationExceptionHandler {
+    private val logger = LoggerFactory.getLogger(javaClass)
+
     @ExceptionHandler(InvalidRecordLimitException::class)
     fun handleInvalidRecordLimit(exception: InvalidRecordLimitException): ResponseEntity<ProblemDetail> = problem(
         status = HttpStatus.BAD_REQUEST,
@@ -39,10 +47,13 @@ class KafkaApplicationExceptionHandler {
     )
 
     @ExceptionHandler(KafkaRecordDeletionException::class)
-    fun handleRecordDeletionFailure(): ResponseEntity<ProblemDetail> = problem(
-        status = HttpStatus.INTERNAL_SERVER_ERROR,
-        detail = "Failed to delete records",
-    )
+    fun handleRecordDeletionFailure(exception: KafkaRecordDeletionException): ResponseEntity<ProblemDetail> {
+        logger.error("Failed to delete records", exception)
+        return problem(
+            status = HttpStatus.INTERNAL_SERVER_ERROR,
+            detail = "Failed to delete records",
+        )
+    }
 
     @ExceptionHandler(RecordReadTimeoutException::class)
     fun handleRecordReadTimeout(exception: RecordReadTimeoutException): ResponseEntity<ProblemDetail> = problem(
@@ -53,5 +64,7 @@ class KafkaApplicationExceptionHandler {
     private fun problem(
         status: HttpStatus,
         detail: String?,
-    ): ResponseEntity<ProblemDetail> = ResponseEntity.status(status).body(ProblemDetail.forStatusAndDetail(status, detail.orEmpty()))
+    ): ResponseEntity<ProblemDetail> = ResponseEntity
+        .status(status)
+        .body(ProblemDetail.forStatusAndDetail(status, detail.orEmpty()))
 }
