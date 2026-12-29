@@ -6,25 +6,30 @@ import no.nav.kafkamanager.domain.KafkaRecord
 import org.apache.kafka.clients.consumer.KafkaConsumer
 import org.apache.kafka.common.TopicPartition
 import org.springframework.stereotype.Component
+import kotlin.time.Duration.Companion.seconds
 
 @Component
 class KafkaRecordReadAdapter(
     private val kafkaClientFactory: KafkaClientFactory,
 ) : KafkaRecordReadPort {
     override fun readTopic(query: ReadTopicQuery): List<KafkaRecord> {
+        val deadline = ReadDeadline(30.seconds)
         val kafkaConsumer = kafkaClientFactory.createKafkaConsumerForTopic(
             consumerGroupId = null,
             topicName = query.topicName,
         )
 
         kafkaConsumer.use { consumer ->
-            val topicPartitions = consumer.resolveTopicPartitions(query)
+            val topicPartitions = consumer.resolveTopicPartitions(
+                query = query,
+                deadline = deadline,
+            )
             if (topicPartitions.isEmpty() || query.maxRecords == 0) {
                 return emptyList()
             }
 
-            val beginningOffsets = consumer.beginningOffsets(topicPartitions)
-            val endOffsets = consumer.endOffsets(topicPartitions)
+            val beginningOffsets = deadline.withRemaining { consumer.beginningOffsets(topicPartitions, it) }
+            val endOffsets = deadline.withRemaining { consumer.endOffsets(topicPartitions, it) }
             consumer.assign(topicPartitions)
 
             return KafkaTopicReader(
@@ -33,13 +38,27 @@ class KafkaRecordReadAdapter(
                 topicPartitions = topicPartitions,
                 beginningOffsets = beginningOffsets,
                 snapshotEndOffsets = endOffsets,
+                deadline = deadline,
             ).read()
         }
     }
 }
 
-private fun KafkaConsumer<Any?, Any?>.resolveTopicPartitions(query: ReadTopicQuery) = if (query.topicAllPartitions) {
-    topicPartitions(query.topicName)
+private fun KafkaConsumer<Any?, Any?>.resolveTopicPartitions(
+    query: ReadTopicQuery,
+    deadline: ReadDeadline,
+) = if (query.topicAllPartitions) {
+    deadline.withRemaining {
+        topicPartitions(
+            topicName = query.topicName,
+            timeout = it,
+        )
+    }
 } else {
-    listOf(TopicPartition(query.topicName, query.topicPartition))
+    listOf(
+        TopicPartition(
+            query.topicName,
+            query.topicPartition,
+        ),
+    )
 }
