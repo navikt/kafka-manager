@@ -4,8 +4,8 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import no.nav.kafkamanager.application.error.InvalidRecordLimitException
-import no.nav.kafkamanager.application.model.ReadTopicQuery
 import no.nav.kafkamanager.application.port.outbound.KafkaRecordReadPort
+import no.nav.kafkamanager.application.query.ReadTopicQuery
 import no.nav.kafkamanager.domain.KafkaRecord
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame

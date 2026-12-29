@@ -7,9 +7,11 @@ import io.mockk.verify
 import no.nav.kafkamanager.application.error.KafkaAdminOperationNotSupportedException
 import no.nav.kafkamanager.application.error.KafkaRecordDeletionException
 import no.nav.kafkamanager.application.error.NegativeRecordDeletionOffsetException
-import no.nav.kafkamanager.application.model.AvailableTopic
 import no.nav.kafkamanager.application.service.KafkaTopicOperationsService
+import no.nav.kafkamanager.domain.DeserializerType
 import no.nav.kafkamanager.domain.PartitionOffset
+import no.nav.kafkamanager.domain.TopicConfig
+import no.nav.kafkamanager.domain.TopicLocation
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.Test
@@ -18,6 +20,7 @@ import org.springframework.boot.security.oauth2.client.autoconfigure.OAuth2Clien
 import org.springframework.boot.security.oauth2.client.autoconfigure.servlet.OAuth2ClientWebSecurityAutoConfiguration
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.http.MediaType
+import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
@@ -42,8 +45,8 @@ constructor(
     fun `Henter tilgjengelige Kafka-topics med støtte for sletting av poster`() {
         every { kafkaTopicOperationsService.getAvailableTopics() } returns
             listOf(
-                AvailableTopic("aiven-topic", supportsRecordDeletion = true),
-                AvailableTopic("on-prem-topic", supportsRecordDeletion = false),
+                TopicConfig("aiven-topic", TopicLocation.AIVEN, DeserializerType.STRING, DeserializerType.STRING, null),
+                TopicConfig("on-prem-topic", TopicLocation.ON_PREM, DeserializerType.STRING, DeserializerType.STRING, null),
             )
 
         val result = mockMvc.perform(get("/api/kafka/available-topics"))
@@ -53,6 +56,7 @@ constructor(
             .andExpect(
                 content().json(
                     """[{"name":"aiven-topic","supportsRecordDeletion":true},{"name":"on-prem-topic","supportsRecordDeletion":false}]""",
+                    JsonCompareMode.STRICT,
                 ),
             )
         verify(exactly = 1) { kafkaTopicOperationsService.getAvailableTopics() }

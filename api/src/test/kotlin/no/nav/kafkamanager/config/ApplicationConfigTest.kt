@@ -1,7 +1,6 @@
 package no.nav.kafkamanager.config
 
 import io.mockk.mockk
-import no.nav.kafkamanager.application.model.AvailableTopic
 import no.nav.kafkamanager.application.policy.KafkaTopicConfiguration
 import no.nav.kafkamanager.application.port.outbound.KafkaTopicOperationsPort
 import no.nav.kafkamanager.application.service.KafkaTopicOperationsService
@@ -10,12 +9,12 @@ import no.nav.kafkamanager.domain.TopicConfig
 import no.nav.kafkamanager.domain.TopicLocation
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.getBean
 import org.springframework.boot.autoconfigure.AutoConfigurations
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
 import org.springframework.cache.CacheManager
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager
-import java.util.function.Supplier
 
 /** Tester at topic-konfigurasjonen i JSON når frem til applikasjonslaget. */
 class ApplicationConfigTest {
@@ -25,14 +24,14 @@ class ApplicationConfigTest {
         val contextRunner = ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(JacksonAutoConfiguration::class.java))
             .withUserConfiguration(ApplicationConfig::class.java, KafkaTopicOperationsService::class.java)
-            .withBean(CacheManager::class.java, Supplier { ConcurrentMapCacheManager() })
-            .withBean(KafkaTopicOperationsPort::class.java, Supplier { mockk<KafkaTopicOperationsPort>() })
+            .withBean(CacheManager::class.java, { ConcurrentMapCacheManager() })
+            .withBean(KafkaTopicOperationsPort::class.java, { mockk<KafkaTopicOperationsPort>() })
             .withPropertyValues("app.env.app-config-json=$TOPICS_JSON")
 
         contextRunner.run { context ->
             // Act
-            val configuredTopics = context.getBean(KafkaTopicConfiguration::class.java).topics
-            val availableTopics = context.getBean(KafkaTopicOperationsService::class.java).getAvailableTopics()
+            val configuredTopics = context.getBean<KafkaTopicConfiguration>().topics
+            val availableTopics = context.getBean<KafkaTopicOperationsService>().getAvailableTopics()
 
             // Assert
             assertEquals(
@@ -56,17 +55,18 @@ class ApplicationConfigTest {
             )
             assertEquals(
                 listOf(
-                    AvailableTopic("aiven-topic", supportsRecordDeletion = true),
-                    AvailableTopic("on-prem-topic", supportsRecordDeletion = false),
+                    "aiven-topic" to true,
+                    "on-prem-topic" to false,
                 ),
-                availableTopics,
+                availableTopics.map { it.name to it.supportsRecordDeletion },
             )
         }
     }
 
     private companion object {
         // isolationLevel er utelatt for on-prem-topicet fordi feltet er valgfritt.
-        val TOPICS_JSON = """
+        const val TOPICS_JSON =
+            """
             {
               "topics": [
                 {
@@ -84,6 +84,6 @@ class ApplicationConfigTest {
                 }
               ]
             }
-        """.trimIndent()
+            """.trimIndent()
     }
 }

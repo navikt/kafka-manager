@@ -5,9 +5,9 @@ import io.mockk.mockk
 import io.mockk.verify
 import no.nav.kafkamanager.application.error.RecordReadTimeoutException
 import no.nav.kafkamanager.application.error.TopicConfigurationNotFoundException
-import no.nav.kafkamanager.application.model.ReadTopicQuery
-import no.nav.kafkamanager.application.model.RecordFilter
 import no.nav.kafkamanager.application.policy.filterRecords
+import no.nav.kafkamanager.application.query.ReadTopicQuery
+import no.nav.kafkamanager.application.query.RecordFilter
 import no.nav.kafkamanager.domain.KafkaRecord
 import org.apache.kafka.clients.consumer.ConsumerRecord
 import org.apache.kafka.clients.consumer.ConsumerRecords

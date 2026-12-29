@@ -1,7 +1,7 @@
 package no.nav.kafkamanager.adapter.outbound.kafka
 
-import no.nav.kafkamanager.application.model.ReadTopicQuery
 import no.nav.kafkamanager.application.port.outbound.KafkaRecordReadPort
+import no.nav.kafkamanager.application.query.ReadTopicQuery
 import no.nav.kafkamanager.domain.KafkaRecord
 import org.apache.kafka.clients.consumer.KafkaConsumer
 import org.apache.kafka.common.TopicPartition

@@ -6,7 +6,6 @@ import io.mockk.verify
 import no.nav.kafkamanager.application.error.KafkaAdminOperationNotSupportedException
 import no.nav.kafkamanager.application.error.NegativeRecordDeletionOffsetException
 import no.nav.kafkamanager.application.error.TopicConfigurationNotFoundException
-import no.nav.kafkamanager.application.model.AvailableTopic
 import no.nav.kafkamanager.application.policy.KafkaTopicConfiguration
 import no.nav.kafkamanager.application.port.outbound.KafkaTopicOperationsPort
 import no.nav.kafkamanager.domain.DeserializerType
@@ -34,10 +33,10 @@ class KafkaTopicOperationsServiceTest {
             // Assert
             assertEquals(
                 listOf(
-                    AvailableTopic("aiven-topic", supportsRecordDeletion = true),
-                    AvailableTopic("on-prem-topic", supportsRecordDeletion = false),
+                    "aiven-topic" to true,
+                    "on-prem-topic" to false,
                 ),
-                topics,
+                topics.map { it.name to it.supportsRecordDeletion },
             )
         }
     }

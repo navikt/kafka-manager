@@ -3,10 +3,10 @@ package no.nav.kafkamanager.application.service
 import no.nav.kafkamanager.application.error.KafkaAdminOperationNotSupportedException
 import no.nav.kafkamanager.application.error.NegativeRecordDeletionOffsetException
 import no.nav.kafkamanager.application.error.TopicConfigurationNotFoundException
-import no.nav.kafkamanager.application.model.AvailableTopic
 import no.nav.kafkamanager.application.policy.KafkaTopicConfiguration
 import no.nav.kafkamanager.application.port.outbound.KafkaTopicOperationsPort
 import no.nav.kafkamanager.domain.PartitionOffset
+import no.nav.kafkamanager.domain.TopicConfig
 import org.springframework.stereotype.Service
 
 /**
@@ -23,14 +23,9 @@ class KafkaTopicOperationsService(
     /**
      * Henter Kafka-topicene som er konfigurert i applikasjonen.
      *
-     * @return tilgjengelige Kafka-topics med informasjon om støtte for sletting av poster.
+     * @return konfigurasjonen for tilgjengelige Kafka-topics.
      */
-    fun getAvailableTopics(): List<AvailableTopic> = kafkaTopicConfiguration.topics.map { topic ->
-        AvailableTopic(
-            name = topic.name,
-            supportsRecordDeletion = topic.supportsRecordDeletion,
-        )
-    }
+    fun getAvailableTopics(): List<TopicConfig> = kafkaTopicConfiguration.topics
 
     /**
      * Henter endeforskyvningen for én partisjon i et Kafka-topic.

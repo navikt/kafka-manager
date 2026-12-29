@@ -1,8 +1,8 @@
 package no.nav.kafkamanager.adapter.outbound.kafka
 
 import no.nav.kafkamanager.application.error.RecordReadTimeoutException
-import no.nav.kafkamanager.application.model.ReadTopicQuery
 import no.nav.kafkamanager.application.policy.filterRecords
+import no.nav.kafkamanager.application.query.ReadTopicQuery
 import no.nav.kafkamanager.domain.KafkaRecord
 import org.apache.kafka.clients.consumer.KafkaConsumer
 import org.apache.kafka.common.TopicPartition

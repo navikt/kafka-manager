@@ -1,6 +1,6 @@
 package no.nav.kafkamanager.application.policy
 
-import no.nav.kafkamanager.application.model.RecordFilter
+import no.nav.kafkamanager.application.query.RecordFilter
 import no.nav.kafkamanager.domain.KafkaRecord
 import java.util.Locale
 

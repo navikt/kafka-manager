@@ -1,4 +1,4 @@
-package no.nav.kafkamanager.application.model
+package no.nav.kafkamanager.application.query
 
 data class ReadTopicQuery(
     val topicName: String,

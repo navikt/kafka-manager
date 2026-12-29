@@ -1,8 +1,8 @@
 package no.nav.kafkamanager.adapter.inbound.web
 
 import no.nav.kafkamanager.application.error.InvalidRecordLimitException
-import no.nav.kafkamanager.application.model.ReadTopicQuery
-import no.nav.kafkamanager.application.model.RecordFilter as ApplicationRecordFilter
+import no.nav.kafkamanager.application.query.ReadTopicQuery
+import no.nav.kafkamanager.application.query.RecordFilter as ApplicationRecordFilter
 import no.nav.kafkamanager.application.service.KafkaRecordReaderService
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody

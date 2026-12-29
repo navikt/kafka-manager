@@ -5,8 +5,8 @@ import io.mockk.every
 import io.mockk.verify
 import no.nav.kafkamanager.application.error.InvalidRecordLimitException
 import no.nav.kafkamanager.application.error.RecordReadTimeoutException
-import no.nav.kafkamanager.application.model.ReadTopicQuery
-import no.nav.kafkamanager.application.model.RecordFilter as ApplicationRecordFilter
+import no.nav.kafkamanager.application.query.ReadTopicQuery
+import no.nav.kafkamanager.application.query.RecordFilter as ApplicationRecordFilter
 import no.nav.kafkamanager.application.service.KafkaRecordReaderService
 import no.nav.kafkamanager.domain.KafkaRecord
 import no.nav.kafkamanager.domain.KafkaRecordHeader

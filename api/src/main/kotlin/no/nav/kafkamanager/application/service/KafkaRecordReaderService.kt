@@ -1,9 +1,9 @@
 package no.nav.kafkamanager.application.service
 
 import no.nav.kafkamanager.application.error.InvalidRecordLimitException
-import no.nav.kafkamanager.application.model.ReadTopicQuery
 import no.nav.kafkamanager.application.policy.MAX_KAFKA_RECORDS
 import no.nav.kafkamanager.application.port.outbound.KafkaRecordReadPort
+import no.nav.kafkamanager.application.query.ReadTopicQuery
 import no.nav.kafkamanager.domain.KafkaRecord
 import org.springframework.stereotype.Service
 
