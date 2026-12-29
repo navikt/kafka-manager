@@ -1,6 +1,8 @@
 package no.nav.kafkamanager.adapter.inbound.web
 
 import com.ninjasquad.springmockk.MockkBean
+import io.kotest.core.extensions.ApplyExtension
+import io.kotest.extensions.spring.SpringExtension
 import io.mockk.every
 import io.mockk.justRun
 import io.mockk.verify
@@ -14,8 +16,6 @@ import no.nav.kafkamanager.domain.TopicConfig
 import no.nav.kafkamanager.domain.TopicLocation
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.not
-import org.junit.jupiter.api.Test
-import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.security.oauth2.client.autoconfigure.OAuth2ClientAutoConfiguration
 import org.springframework.boot.security.oauth2.client.autoconfigure.servlet.OAuth2ClientWebSecurityAutoConfiguration
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
@@ -35,14 +35,12 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
         OAuth2ClientWebSecurityAutoConfiguration::class,
     ],
 )
-class KafkaTopicOperationsControllerTest
-    @Autowired
-    constructor(
-        private val mockMvc: MockMvc,
-        @MockkBean private val kafkaTopicOperationsService: KafkaTopicOperationsService,
-    ) : KafkaControllerWebMvcTestBase() {
-        @Test
-        fun `Henter tilgjengelige Kafka-topics med støtte for sletting av poster`() {
+@ApplyExtension(SpringExtension::class)
+class KafkaTopicOperationsControllerTest(
+    mockMvc: MockMvc,
+    @MockkBean private val kafkaTopicOperationsService: KafkaTopicOperationsService,
+) : KafkaControllerWebMvcTestBase({
+        "Henter tilgjengelige Kafka-topics med støtte for sletting av poster" {
             every { kafkaTopicOperationsService.getAvailableTopics() } returns
                 listOf(
                     TopicConfig(
@@ -74,8 +72,7 @@ class KafkaTopicOperationsControllerTest
             verify(exactly = 1) { kafkaTopicOperationsService.getAvailableTopics() }
         }
 
-        @Test
-        fun `Sletter poster for et støttet Kafka-topic og videresender parametrene til tjenesten`() {
+        "Sletter poster for et støttet Kafka-topic og videresender parametrene til tjenesten" {
             justRun {
                 kafkaTopicOperationsService.deleteRecords(
                     topicName = "aiven-topic",
@@ -100,16 +97,14 @@ class KafkaTopicOperationsControllerTest
             }
         }
 
-        @Test
-        fun `Returnerer ikke implementert når Kafka-topicet ikke støtter sletting av poster`() {
+        "Returnerer ikke implementert når Kafka-topicet ikke støtter sletting av poster" {
             every {
                 kafkaTopicOperationsService.deleteRecords(
                     topicName = "on-prem-topic",
                     partition = 0,
                     beforeOffset = 42,
                 )
-            } throws
-                KafkaAdminOperationNotSupportedException()
+            } throws KafkaAdminOperationNotSupportedException()
 
             val result = mockMvc.perform(
                 post("/api/kafka/delete-records")
@@ -130,8 +125,7 @@ class KafkaTopicOperationsControllerTest
             }
         }
 
-        @Test
-        fun `Skjuler interne Kafka-feildetaljer når sletting av poster feiler`() {
+        "Skjuler interne Kafka-feildetaljer når sletting av poster feiler" {
             val sensitiveDetail = "sasl.******"
             every {
                 kafkaTopicOperationsService.deleteRecords(
@@ -164,8 +158,7 @@ class KafkaTopicOperationsControllerTest
             }
         }
 
-        @Test
-        fun `Returnerer bad request med ProblemDetail når sletting får negativ beforeOffset`() {
+        "Returnerer bad request med ProblemDetail når sletting får negativ beforeOffset" {
             every {
                 kafkaTopicOperationsService.deleteRecords(
                     topicName = "aiven-topic",
@@ -193,8 +186,7 @@ class KafkaTopicOperationsControllerTest
             }
         }
 
-        @Test
-        fun `Henter siste postoffset for alle partisjoner fra topic-operasjonstjenesten`() {
+        "Henter siste postoffset for alle partisjoner fra topic-operasjonstjenesten" {
             val offsets = listOf(
                 PartitionOffset(
                     partition = 0,
@@ -223,4 +215,4 @@ class KafkaTopicOperationsControllerTest
                 )
             verify(exactly = 1) { kafkaTopicOperationsService.getLastRecordOffsets(topicName) }
         }
-    }
+    })

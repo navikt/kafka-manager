@@ -1,10 +1,11 @@
 package no.nav.kafkamanager.adapter.inbound.actuator
 
+import io.kotest.core.extensions.ApplyExtension
+import io.kotest.core.spec.style.StringSpec
+import io.kotest.extensions.spring.SpringExtension
+import io.kotest.matchers.shouldBe
 import no.nav.kafkamanager.Application
 import no.nav.kafkamanager.security.OAuthTestClientConfiguration
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Test
-import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.server.LocalManagementPort
@@ -24,14 +25,12 @@ import org.springframework.web.util.UriComponentsBuilder
 )
 @Import(OAuthTestClientConfiguration::class)
 @AutoConfigureRestTestClient
-class ActuatorTest
-    @Autowired
-    constructor(
-        @LocalManagementPort private val managementPort: Int,
-        private val restTestClient: RestTestClient,
-    ) {
-        @Test
-        fun `Gir OK for anonym forespørsel til liveness`() {
+@ApplyExtension(SpringExtension::class)
+class ActuatorTest(
+    @LocalManagementPort managementPort: Int,
+    restTestClient: RestTestClient,
+) : StringSpec({
+        "Gir OK for anonym forespørsel til liveness" {
             // Arrange
             val uri = UriComponentsBuilder
                 .fromUriString("http://localhost:{port}/internal/health/liveness")
@@ -43,11 +42,10 @@ class ActuatorTest
 
             // Assert
             response.expectStatus().isOk
-            assertEquals("""{"status":"UP"}""", response.expectBody<String>().returnResult().responseBody)
+            response.expectBody<String>().returnResult().responseBody shouldBe """{"status":"UP"}"""
         }
 
-        @Test
-        fun `Gir OK for anonym forespørsel til readiness`() {
+        "Gir OK for anonym forespørsel til readiness" {
             // Arrange
             val uri = UriComponentsBuilder
                 .fromUriString("http://localhost:{port}/internal/health/readiness")
@@ -59,11 +57,10 @@ class ActuatorTest
 
             // Assert
             response.expectStatus().isOk
-            assertEquals("""{"status":"UP"}""", response.expectBody<String>().returnResult().responseBody)
+            response.expectBody<String>().returnResult().responseBody shouldBe """{"status":"UP"}"""
         }
 
-        @Test
-        fun `Gir OK for anonym forespørsel til Prometheus`() {
+        "Gir OK for anonym forespørsel til Prometheus" {
             // Arrange
             val uri = UriComponentsBuilder
                 .fromUriString("http://localhost:{port}/internal/prometheus")
@@ -76,4 +73,4 @@ class ActuatorTest
             // Assert
             response.expectStatus().isOk
         }
-    }
+    })
