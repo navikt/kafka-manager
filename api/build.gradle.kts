@@ -32,7 +32,7 @@ dependencyManagement {
         dependency("com.google.guava:guava:33.8.0-jre")
         dependency("ch.qos.logback:logback-classic:1.6.10")
         dependency("ch.qos.logback:logback-core:1.6.10")
-        dependency("org.json:json:20261213")
+        dependency("com.google.re2j:re2j:1.8")
     }
 }
 
@@ -56,10 +56,25 @@ dependencies {
     implementation("io.confluent:kafka-avro-serializer:8.4.0")
 
     // Nav Common
-    implementation("no.nav.common:log:$commonVersion")
-    implementation("no.nav.common:kafka:$commonVersion")
+    // Ekskluderer transitive avhengigheter til funksjonalitet appen ikke bruker.
+    implementation("no.nav.common:log:$commonVersion") {
+        exclude(group = "com.papertrailapp", module = "logback-syslog4j")
+        exclude(group = "io.prometheus", module = "simpleclient_logback")
+    }
+    implementation("no.nav.common:kafka:$commonVersion") {
+        exclude(group = "no.nav.common", module = "job")
+        exclude(group = "no.nav.common", module = "json")
+        exclude(group = "net.javacrumbs.shedlock", module = "shedlock-core")
+        exclude(group = "com.github.erosb", module = "everit-json-schema")
+        exclude(group = "org.json", module = "json")
+    }
     implementation("no.nav.common:util:$commonVersion")
-    implementation("no.nav.common:rest:$commonVersion")
+    implementation("no.nav.common:rest:$commonVersion") {
+        exclude(group = "com.squareup.okhttp3")
+        exclude(group = "no.nav.common", module = "json")
+        exclude(group = "com.papertrailapp", module = "logback-syslog4j")
+        exclude(group = "io.prometheus", module = "simpleclient_logback")
+    }
 
     // Tests
     testImplementation("org.springframework.boot:spring-boot-starter-test")
