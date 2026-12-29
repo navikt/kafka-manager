@@ -1,5 +1,10 @@
 version: 2
 
+registries:
+  maven-github:
+    type: maven-repository
+    url: https://github-package-registry-mirror.gc.nav.no/cached/maven-release
+
 updates:
   - package-ecosystem: "npm"
     directory: "/web-app"
@@ -39,6 +44,8 @@ updates:
 
   - package-ecosystem: "gradle"
     directory: "/"
+    registries:
+      - maven-github
     schedule:
       interval: "daily"
       time: "03:00"
@@ -46,6 +53,8 @@ updates:
     open-pull-requests-limit: 10
     cooldown:
       default-days: 4
+      exclude:
+        - "no.nav*"
     groups:
       major-updates:
         patterns:
