@@ -11,7 +11,7 @@ plugins {
 }
 
 val javaVersion = 25
-val commonVersion = "4.2026.10.19_05.55-7add0b457c1d"
+val commonVersion = "4.2026.12.28_11.23-2a14232eb63c"
 
 group = "no.nav.kafkamanager"
 version = "4.1.2"
