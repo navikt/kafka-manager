@@ -21,11 +21,11 @@ class ArchitectureTest {
     }
 
     @Test
-    fun `Applikasjonslaget avhenger bare av domenet, seg selv og språkbiblioteker`() {
+    fun `Applikasjonslaget avhenger bare av domenet, seg selv, språkbiblioteker og Spring-stereotyper`() {
         // Arrange
         val rule = classes()
             .that().resideInAPackage(APPLICATION)
-            .should().onlyDependOnClassesThat().resideInAnyPackage(APPLICATION, DOMAIN, *LANGUAGE_PACKAGES)
+            .should().onlyDependOnClassesThat().resideInAnyPackage(APPLICATION, DOMAIN, SPRING_STEREOTYPES, *LANGUAGE_PACKAGES)
 
         // Act & Assert
         rule.check(productionClasses)
@@ -61,6 +61,9 @@ class ArchitectureTest {
         const val OUTBOUND_PORTS = "$BASE.application.port.outbound.."
         const val INBOUND_ADAPTERS = "$BASE.adapter.inbound.."
         const val OUTBOUND_ADAPTERS = "$BASE.adapter.outbound.."
+
+        // Tillater @Service, men ikke resten av Spring.
+        const val SPRING_STEREOTYPES = "org.springframework.stereotype.."
 
         // Kotlin-kompilatoren legger inn nullability-annotasjoner fra org.jetbrains.annotations.
         val LANGUAGE_PACKAGES = arrayOf("java..", "kotlin..", "org.jetbrains.annotations..")

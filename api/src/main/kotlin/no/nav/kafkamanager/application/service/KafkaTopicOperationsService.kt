@@ -1,6 +1,5 @@
 package no.nav.kafkamanager.application.service
 
-import no.nav.kafkamanager.application.ApplicationService
 import no.nav.kafkamanager.application.error.KafkaAdminOperationNotSupportedException
 import no.nav.kafkamanager.application.error.NegativeRecordDeletionOffsetException
 import no.nav.kafkamanager.application.error.TopicConfigurationNotFoundException
@@ -8,6 +7,7 @@ import no.nav.kafkamanager.application.model.AvailableTopic
 import no.nav.kafkamanager.application.policy.KafkaTopicConfiguration
 import no.nav.kafkamanager.application.port.outbound.KafkaTopicOperationsPort
 import no.nav.kafkamanager.domain.PartitionOffset
+import org.springframework.stereotype.Service
 
 /**
  * Utfører oppslag av topic-offsetter og sletting av poster.
@@ -15,7 +15,7 @@ import no.nav.kafkamanager.domain.PartitionOffset
  * @param kafkaTopicOperationsPort utfører topic-operasjoner mot Kafka.
  * @param kafkaTopicConfiguration inneholder konfigurasjonen av tilgjengelige Kafka-topics.
  */
-@ApplicationService
+@Service
 class KafkaTopicOperationsService(
     private val kafkaTopicOperationsPort: KafkaTopicOperationsPort,
     private val kafkaTopicConfiguration: KafkaTopicConfiguration,

@@ -3,8 +3,6 @@ package no.nav.kafkamanager.config
 import io.mockk.mockk
 import no.nav.kafkamanager.application.model.AvailableTopic
 import no.nav.kafkamanager.application.policy.KafkaTopicConfiguration
-import no.nav.kafkamanager.application.port.outbound.ConsumerGroupPort
-import no.nav.kafkamanager.application.port.outbound.KafkaRecordReadPort
 import no.nav.kafkamanager.application.port.outbound.KafkaTopicOperationsPort
 import no.nav.kafkamanager.application.service.KafkaTopicOperationsService
 import no.nav.kafkamanager.domain.DeserializerType
@@ -26,10 +24,8 @@ class ApplicationConfigTest {
         // Arrange
         val contextRunner = ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(JacksonAutoConfiguration::class.java))
-            .withUserConfiguration(ApplicationConfig::class.java)
+            .withUserConfiguration(ApplicationConfig::class.java, KafkaTopicOperationsService::class.java)
             .withBean(CacheManager::class.java, Supplier { ConcurrentMapCacheManager() })
-            .withBean(ConsumerGroupPort::class.java, Supplier { mockk<ConsumerGroupPort>() })
-            .withBean(KafkaRecordReadPort::class.java, Supplier { mockk<KafkaRecordReadPort>() })
             .withBean(KafkaTopicOperationsPort::class.java, Supplier { mockk<KafkaTopicOperationsPort>() })
             .withPropertyValues("app.env.app-config-json=$TOPICS_JSON")
 

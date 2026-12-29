@@ -1,10 +1,10 @@
 package no.nav.kafkamanager.application.service
 
-import no.nav.kafkamanager.application.ApplicationService
 import no.nav.kafkamanager.application.error.NegativeConsumerOffsetException
 import no.nav.kafkamanager.application.policy.KafkaTopicConfiguration
 import no.nav.kafkamanager.application.port.outbound.ConsumerGroupPort
 import no.nav.kafkamanager.domain.ConsumerOffset
+import org.springframework.stereotype.Service
 
 /**
  * Leser consumer-grupper og håndterer consumer-gruppenes committed offsets for Kafka-topics.
@@ -12,7 +12,7 @@ import no.nav.kafkamanager.domain.ConsumerOffset
  * @param kafkaTopicConfiguration validerer topic-oppslag for adminoperasjoner.
  * @param consumerGroupPort henter og oppdaterer consumer-gruppedata i Kafka.
  */
-@ApplicationService
+@Service
 class KafkaConsumerGroupService(
     private val kafkaTopicConfiguration: KafkaTopicConfiguration,
     private val consumerGroupPort: ConsumerGroupPort,
