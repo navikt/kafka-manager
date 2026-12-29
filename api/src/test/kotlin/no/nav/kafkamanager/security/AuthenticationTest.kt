@@ -7,7 +7,6 @@ import jakarta.servlet.http.Cookie
 import no.nav.kafkamanager.adapter.inbound.web.KafkaConsumerGroupController
 import no.nav.kafkamanager.adapter.inbound.web.KafkaRecordReadController
 import no.nav.kafkamanager.adapter.inbound.web.KafkaTopicOperationsController
-import no.nav.kafkamanager.adapter.inbound.web.SetConsumerOffsetRequest
 import no.nav.kafkamanager.application.service.KafkaConsumerGroupService
 import no.nav.kafkamanager.application.service.KafkaRecordReaderService
 import no.nav.kafkamanager.application.service.KafkaTopicOperationsService
@@ -159,18 +158,13 @@ constructor(
     @Test
     fun `Godtar offset-endring med gyldig CSRF-cookie og header`() {
         val csrfCookie = getCsrfCookie()
-        (val groupId, val topicName, val topicPartition, val offset) = SetConsumerOffsetRequest(
-            groupId = "test-group",
-            topicName = "test-topic",
-            topicPartition = 0,
-            offset = 42,
-        )
+
         justRun {
             kafkaConsumerGroupService.setConsumerOffset(
-                groupId = groupId,
-                topicName = topicName,
-                partition = topicPartition,
-                offset = offset,
+                groupId = GROUP_ID,
+                topicName = TOPIC_NAME,
+                partition = TOPIC_PARTITION,
+                offset = OFFSET,
             )
         }
 
@@ -185,10 +179,10 @@ constructor(
 
         verify(exactly = 1) {
             kafkaConsumerGroupService.setConsumerOffset(
-                groupId = groupId,
-                topicName = topicName,
-                partition = topicPartition,
-                offset = offset,
+                groupId = GROUP_ID,
+                topicName = TOPIC_NAME,
+                partition = TOPIC_PARTITION,
+                offset = OFFSET,
             )
         }
     }
@@ -278,7 +272,7 @@ constructor(
         .apply {
             csrfHeader?.let { header("X-XSRF-TOKEN", it) }
         }.contentType(MediaType.APPLICATION_JSON)
-        .content("""{"groupId":"test-group","topicName":"test-topic","topicPartition":0,"offset":42}""")
+        .content("""{"groupId":"$GROUP_ID","topicName":"$TOPIC_NAME","topicPartition":$TOPIC_PARTITION,"offset":$OFFSET}""")
 
     private fun authenticatedSession(): MockHttpSession {
         val securityContext = SecurityContextHolder.createEmptyContext()
@@ -290,5 +284,12 @@ constructor(
         return MockHttpSession().apply {
             setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, securityContext)
         }
+    }
+
+    private companion object {
+        const val GROUP_ID = "test-group"
+        const val TOPIC_NAME = "test-topic"
+        const val TOPIC_PARTITION = 0
+        const val OFFSET = 42L
     }
 }

@@ -6,7 +6,7 @@ import io.mockk.verify
 import no.nav.kafkamanager.application.error.InvalidRecordLimitException
 import no.nav.kafkamanager.application.error.RecordReadTimeoutException
 import no.nav.kafkamanager.application.query.ReadTopicQuery
-import no.nav.kafkamanager.application.query.RecordFilter as ApplicationRecordFilter
+import no.nav.kafkamanager.application.query.RecordFilter
 import no.nav.kafkamanager.application.service.KafkaRecordReaderService
 import no.nav.kafkamanager.domain.KafkaRecord
 import no.nav.kafkamanager.domain.KafkaRecordHeader
@@ -62,22 +62,14 @@ constructor(
 
     @Test
     fun `Leser poster og videresender forespørselen til lesertjenesten`() {
-        (val topicName, val topicAllPartitions, val topicPartition, val maxRecords, val fromOffset, val fromEnd) = ReadTopicRequest(
+        val query = ReadTopicQuery(
             topicName = "aiven-topic",
             topicAllPartitions = false,
             topicPartition = 0,
             maxRecords = 10,
             fromOffset = 0,
             filter = RecordFilter("match"),
-        )
-        val query = ReadTopicQuery(
-            topicName = topicName,
-            topicAllPartitions = topicAllPartitions,
-            topicPartition = topicPartition,
-            maxRecords = maxRecords,
-            fromOffset = fromOffset,
-            filter = ApplicationRecordFilter("match"),
-            fromEnd = fromEnd,
+            fromEnd = false,
         )
         val records = listOf(
             KafkaRecord(

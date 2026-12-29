@@ -205,13 +205,13 @@ constructor(
                 offset = 84,
             ),
         )
-        val request = GetLastRecordOffsetsRequest("aiven-topic")
-        every { kafkaTopicOperationsService.getLastRecordOffsets(request.topicName) } returns offsets
+        val topicName = "aiven-topic"
+        every { kafkaTopicOperationsService.getLastRecordOffsets(topicName) } returns offsets
 
         val result = mockMvc.perform(
             post("/api/kafka/get-last-record-offsets")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""{"topicName":"aiven-topic"}"""),
+                .content("""{"topicName":"$topicName"}"""),
         )
 
         result
@@ -221,15 +221,13 @@ constructor(
                     """[{"topicName":"aiven-topic","topicPartition":0,"offset":42},{"topicName":"aiven-topic","topicPartition":1,"offset":84}]""",
                 ),
             )
-        verify(exactly = 1) { kafkaTopicOperationsService.getLastRecordOffsets(request.topicName) }
+        verify(exactly = 1) { kafkaTopicOperationsService.getLastRecordOffsets(topicName) }
     }
 
     @Test
     fun `Henter siste postoffset for én partisjon fra topic-operasjonstjenesten`() {
-        (val topicName, val topicPartition) = GetLastRecordOffsetRequest(
-            topicName = "aiven-topic",
-            topicPartition = 0,
-        )
+        val topicName = "aiven-topic"
+        val topicPartition = 0
         every {
             kafkaTopicOperationsService.getLastRecordOffset(
                 topicName = topicName,
@@ -240,7 +238,7 @@ constructor(
         val result = mockMvc.perform(
             post("/api/kafka/get-last-record-offset")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""{"topicName":"aiven-topic","topicPartition":0}"""),
+                .content("""{"topicName":"$topicName","topicPartition":$topicPartition}"""),
         )
 
         result

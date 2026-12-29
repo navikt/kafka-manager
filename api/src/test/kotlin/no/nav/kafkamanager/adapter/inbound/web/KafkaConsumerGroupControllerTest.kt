@@ -34,19 +34,19 @@ constructor(
 ) : KafkaControllerWebMvcTestBase() {
     @Test
     fun `Henter consumer-grupper fra consumer-gruppetjenesten`() {
-        val request = GetConsumerGroupsRequest("aiven-topic")
-        every { kafkaConsumerGroupService.getConsumerGroups(request.topicName) } returns listOf("group")
+        val topicName = "aiven-topic"
+        every { kafkaConsumerGroupService.getConsumerGroups(topicName) } returns listOf("group")
 
         val result = mockMvc.perform(
             post("/api/kafka/get-consumer-groups")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""{"topicName":"aiven-topic"}"""),
+                .content("""{"topicName":"$topicName"}"""),
         )
 
         result
             .andExpect(status().isOk)
             .andExpect(content().json("""["group"]"""))
-        verify(exactly = 1) { kafkaConsumerGroupService.getConsumerGroups(request.topicName) }
+        verify(exactly = 1) { kafkaConsumerGroupService.getConsumerGroups(topicName) }
     }
 
     @Test
@@ -68,10 +68,8 @@ constructor(
 
     @Test
     fun `Henter committed offsets fra consumer-gruppetjenesten`() {
-        (val groupId, val topicName) = GetConsumerOffsetsRequest(
-            groupId = "group",
-            topicName = "aiven-topic",
-        )
+        val groupId = "group"
+        val topicName = "aiven-topic"
         every {
             kafkaConsumerGroupService.getConsumerOffsets(
                 groupId = groupId,
@@ -82,7 +80,7 @@ constructor(
         val result = mockMvc.perform(
             post("/api/kafka/get-consumer-offsets")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""{"groupId":"group","topicName":"aiven-topic"}"""),
+                .content("""{"groupId":"$groupId","topicName":"$topicName"}"""),
         )
 
         result
@@ -98,12 +96,10 @@ constructor(
 
     @Test
     fun `Setter en consumer-offset ved å videresende forespørselen til tjenesten`() {
-        (val groupId, val topicName, val topicPartition, val offset) = SetConsumerOffsetRequest(
-            groupId = "group",
-            topicName = "aiven-topic",
-            topicPartition = 0,
-            offset = 42,
-        )
+        val groupId = "group"
+        val topicName = "aiven-topic"
+        val topicPartition = 0
+        val offset = 42L
         justRun {
             kafkaConsumerGroupService.setConsumerOffset(
                 groupId = groupId,
@@ -116,7 +112,7 @@ constructor(
         val result = mockMvc.perform(
             post("/api/kafka/set-consumer-offset")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""{"groupId":"group","topicName":"aiven-topic","topicPartition":0,"offset":42}"""),
+                .content("""{"groupId":"$groupId","topicName":"$topicName","topicPartition":$topicPartition,"offset":$offset}"""),
         )
 
         result.andExpect(status().isOk)
