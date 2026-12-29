@@ -10,10 +10,7 @@ vi.mock('../../api', () => ({
     getLastRecordOffsets: vi.fn()
 }))
 
-vi.mock('../../utils/toast-utils', () => ({
-    errorToast: vi.fn(),
-    warningToast: vi.fn()
-}))
+vi.mock('../../utils/toast-utils')
 
 vi.mock('@navikt/ds-react', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@navikt/ds-react')>()

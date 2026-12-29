@@ -8,10 +8,7 @@ vi.mock('../../api', () => ({
     deleteConsumerRecords: vi.fn()
 }))
 
-vi.mock('../../utils/toast-utils', () => ({
-    errorToast: vi.fn(),
-    successToast: vi.fn()
-}))
+vi.mock('../../utils/toast-utils')
 
 describe('DeleteRecordsCard layout', () => {
     afterEach(() => {

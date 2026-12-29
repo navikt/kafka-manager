@@ -7,10 +7,7 @@ vi.mock('../../api', () => ({
     readFromTopic: vi.fn()
 }))
 
-vi.mock('../../utils/toast-utils', () => ({
-    errorToast: vi.fn(),
-    warningToast: vi.fn()
-}))
+vi.mock('../../utils/toast-utils')
 
 describe('ReadFromTopicCard layout', () => {
     afterEach(() => {

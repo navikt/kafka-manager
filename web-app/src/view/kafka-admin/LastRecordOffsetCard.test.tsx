@@ -9,9 +9,7 @@ vi.mock('../../api', () => ({
     getLastRecordOffsets: vi.fn()
 }))
 
-vi.mock('../../utils/toast-utils', () => ({
-    errorToast: vi.fn()
-}))
+vi.mock('../../utils/toast-utils')
 
 const renderCard = (selectedTopic: string | null) => {
     const queryClient = new QueryClient({
