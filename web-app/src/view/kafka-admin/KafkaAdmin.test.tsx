@@ -15,7 +15,6 @@ vi.mock('../../api', () => ({
     getAvailableTopics: vi.fn(),
     getConsumerGroups: vi.fn(),
     getConsumerOffsets: vi.fn(),
-    getLastRecordOffset: vi.fn(),
     getLastRecordOffsets: vi.fn(),
     readFromTopic: vi.fn(),
     setConsumerOffset: vi.fn()

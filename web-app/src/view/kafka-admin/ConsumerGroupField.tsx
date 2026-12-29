@@ -1,6 +1,6 @@
 import {TextField, UNSAFE_Combobox} from '@navikt/ds-react'
 
-export interface ConsumerGroupFieldProps {
+interface ConsumerGroupFieldProps {
     groupId: string
     onGroupIdChange: (groupId: string) => void
     consumerGroups: string[]

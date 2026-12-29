@@ -28,19 +28,6 @@ class KafkaTopicOperationsService(
     fun getAvailableTopics(): List<TopicConfig> = kafkaTopicConfiguration.topics
 
     /**
-     * Henter endeforskyvningen for én partisjon i et Kafka-topic.
-     *
-     * @param topicName navnet på Kafka-topicet.
-     * @param partition partisjonsnummeret.
-     * @return consumerens posisjon etter at den er flyttet til slutten av partisjonen.
-     */
-    fun getLastRecordOffset(topicName: String, partition: Int): Long =
-        kafkaTopicOperationsPort.getLastRecordOffset(
-            topicName = topicName,
-            partition = partition,
-        )
-
-    /**
      * Henter endeforskyvningene for alle partisjonene i et Kafka-topic.
      *
      * @param topicName navnet på Kafka-topicet.

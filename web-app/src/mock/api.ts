@@ -1,5 +1,5 @@
 import { delay, http, HttpResponse, RequestHandler } from 'msw'
-import { AvailableTopic, KafkaRecord, LastRecordOffsetResponse, TopicPartitionOffset } from '../api'
+import { AvailableTopic, KafkaRecord, TopicPartitionOffset } from '../api'
 
 const availableTopics: AvailableTopic[] = [
 	{ name: 'test-topic-b', supportsRecordDeletion: false },
@@ -30,10 +30,6 @@ for (let i = 0; i < 25; i++) {
 			}
 		]
 	})
-}
-
-const lastRecordOffsetResponse: LastRecordOffsetResponse = {
-	latestRecordOffset: 1234
 }
 
 const lastRecordOffsets: TopicPartitionOffset[] = [
@@ -91,10 +87,6 @@ export const handlers: RequestHandler[] = [
 	http.post('/api/kafka/get-consumer-groups', async () => {
 		await delay(500)
 		return HttpResponse.json(consumerGroups)
-	}),
-	http.post('/api/kafka/get-last-record-offset', async () => {
-		await delay(500)
-		return HttpResponse.json(lastRecordOffsetResponse)
 	}),
 	http.post('/api/kafka/get-last-record-offsets', async () => {
 		await delay(500)

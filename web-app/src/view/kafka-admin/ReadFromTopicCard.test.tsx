@@ -1,10 +1,9 @@
 import {cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react'
 import {afterEach, describe, expect, it, vi} from 'vitest'
-import {getLastRecordOffset, readFromTopic} from '../../api'
+import {readFromTopic} from '../../api'
 import {ReadFromTopicCard} from './ReadFromTopicCard'
 
 vi.mock('../../api', () => ({
-    getLastRecordOffset: vi.fn(),
     readFromTopic: vi.fn()
 }))
 
@@ -35,7 +34,6 @@ describe('ReadFromTopicCard interactions', () => {
     })
 
     it('reads and displays records from the selected topic', async () => {
-        vi.mocked(getLastRecordOffset).mockResolvedValue({latestRecordOffset: 50})
         vi.mocked(readFromTopic).mockResolvedValue([
             {
                 partition: 0,
@@ -51,7 +49,6 @@ describe('ReadFromTopicCard interactions', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Fetch'}))
 
         expect(await screen.findByText('record-value')).toBeTruthy()
-        expect(getLastRecordOffset).not.toHaveBeenCalled()
         expect(readFromTopic).toHaveBeenCalledWith({
             topicName: 'aiven-topic',
             topicAllPartitions: true,
@@ -65,7 +62,6 @@ describe('ReadFromTopicCard interactions', () => {
 
     it('lar backend beregne sluttforskyvning per partisjon ved lesing av alle partisjoner', async () => {
         // Arrange
-        vi.mocked(getLastRecordOffset).mockResolvedValue({latestRecordOffset: 100_000})
         vi.mocked(readFromTopic).mockResolvedValue([])
         render(<ReadFromTopicCard selectedTopic="aiven-topic"/>)
 
@@ -82,7 +78,6 @@ describe('ReadFromTopicCard interactions', () => {
             maxRecords: 50,
             filterText: ''
         }))
-        expect(getLastRecordOffset).not.toHaveBeenCalled()
     })
 
     it('sender valgt partisjon ved lesing fra slutten', async () => {
@@ -104,7 +99,6 @@ describe('ReadFromTopicCard interactions', () => {
             fromOffset: 0,
             fromEnd: true
         })))
-        expect(getLastRecordOffset).not.toHaveBeenCalled()
     })
 
     it.each([

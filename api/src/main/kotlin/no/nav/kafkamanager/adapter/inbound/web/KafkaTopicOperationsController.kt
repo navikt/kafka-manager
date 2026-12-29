@@ -30,22 +30,6 @@ class KafkaTopicOperationsController(
         .map(::AvailableTopicResponse)
 
     /**
-     * Henter endeforskyvningen for én partisjon.
-     *
-     * @param request Kafka-topic og partisjonsnummer.
-     * @return siste tilgjengelige forskyvning.
-     */
-    @PostMapping("/get-last-record-offset")
-    fun getLastRecordOffset(
-        @RequestBody request: GetLastRecordOffsetRequest,
-    ): GetLastRecordOffsetResponse = GetLastRecordOffsetResponse(
-        latestRecordOffset = kafkaTopicOperationsService.getLastRecordOffset(
-            topicName = request.topicName,
-            partition = request.topicPartition,
-        ),
-    )
-
-    /**
      * Henter endeforskyvningen for alle partisjonene i et Kafka-topic.
      *
      * @param request Kafka-topic-navnet.

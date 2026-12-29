@@ -4,7 +4,6 @@ import {
     getAvailableTopics,
     getConsumerGroups,
     getConsumerOffsets,
-    getLastRecordOffset,
     getLastRecordOffsets,
     readFromTopic,
     setConsumerOffset
@@ -126,16 +125,6 @@ test('posts consumer-group lookups to the expected endpoint', async () => {
     expectPost('/api/kafka/get-consumer-groups', {topicName: 'test-topic'})
 })
 
-test('posts a single-partition last-record-offset request', async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse({latestRecordOffset: 12}))
-
-    await expect(getLastRecordOffset({topicName: 'test-topic', topicPartition: 2})).resolves.toEqual({
-        latestRecordOffset: 12
-    })
-
-    expectPost('/api/kafka/get-last-record-offset', {topicName: 'test-topic', topicPartition: 2})
-})
-
 test('posts all-partition last-record-offset requests', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse([]))
 
@@ -172,11 +161,11 @@ test('does not reload or retry forbidden requests', async () => {
 test.each(['set offset', 'delete records'])('does not replay %s after the session expires', async (command) => {
     fetchMock.mockResolvedValueOnce(new Response(null, {status: 401}))
 
-    const result = command === 'set offset'
+    const sendCommand = () => command === 'set offset'
         ? setConsumerOffset({topicName: 'test-topic', topicPartition: 0, offset: 10, groupId: 'test-group'})
         : deleteConsumerRecords({topicName: 'test-topic', topicPartition: 0, beforeOffset: 10})
 
-    await expect(result).rejects.toThrow('Request failed with status 401')
+    await expect(sendCommand()).rejects.toThrow('Request failed with status 401')
     expect(reloadMock).toHaveBeenCalledOnce()
     expect(fetchMock).toHaveBeenCalledOnce()
 })

@@ -22,10 +22,6 @@
   margin-bottom: 2rem;
 }
 
-.kafka-admin__spinner {
-  margin: 2rem auto auto;
-}
-
 /* Selected Topic Indicator */
 .selected-topic-indicator {
   padding: 0.5rem 0.75rem;

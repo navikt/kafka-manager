@@ -28,6 +28,3 @@ body * {
 	display: flex;
 	flex-direction: column;
 }
-.card__content .navds-form-field {
-	margin-bottom: 1.5rem;
-}

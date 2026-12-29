@@ -67,15 +67,6 @@ data class KafkaRecordHeaderResponse(
 }
 
 /**
- * Svar med endeforskyvningen for én partisjon.
- *
- * @property latestRecordOffset siste tilgjengelige forskyvning.
- */
-data class GetLastRecordOffsetResponse(
-    val latestRecordOffset: Long,
-)
-
-/**
  * Kafka-topic, partisjon og forskyvning i en offsetrespons.
  *
  * @property topicName navnet på Kafka-topicet.
