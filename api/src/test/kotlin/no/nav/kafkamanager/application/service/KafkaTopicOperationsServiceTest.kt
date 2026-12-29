@@ -47,32 +47,6 @@ class KafkaTopicOperationsServiceTest {
     @Nested
     inner class LastRecordOffsets {
         @Test
-        fun `Videresender offsettoppslag for én partisjon til porten`() {
-            // Arrange
-            every {
-                port.getLastRecordOffset(
-                    topicName = "aiven-topic",
-                    partition = 4,
-                )
-            } returns 91L
-
-            // Act
-            val offset = service.getLastRecordOffset(
-                topicName = "aiven-topic",
-                partition = 4,
-            )
-
-            // Assert
-            assertEquals(91L, offset)
-            verify(exactly = 1) {
-                port.getLastRecordOffset(
-                    topicName = "aiven-topic",
-                    partition = 4,
-                )
-            }
-        }
-
-        @Test
         fun `Returnerer partisjonsoffsetter fra porten`() {
             // Arrange
             val offsets = listOf(
@@ -111,19 +85,11 @@ class KafkaTopicOperationsServiceTest {
         fun `Propagerer offset-oppslagsfeil fra porten uendret`() {
             // Arrange
             val failure = IllegalStateException("synthetic offset lookup failure")
-            every {
-                port.getLastRecordOffset(
-                    topicName = "aiven-topic",
-                    partition = 4,
-                )
-            } throws failure
+            every { port.getLastRecordOffsets("aiven-topic") } throws failure
 
             // Act
             val exception = assertThrows(IllegalStateException::class.java) {
-                service.getLastRecordOffset(
-                    topicName = "aiven-topic",
-                    partition = 4,
-                )
+                service.getLastRecordOffsets("aiven-topic")
             }
 
             // Assert

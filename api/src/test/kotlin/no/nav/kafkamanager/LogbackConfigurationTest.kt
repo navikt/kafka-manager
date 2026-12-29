@@ -131,9 +131,10 @@ class LogbackConfigurationTest {
             val maskedAppender = root.getAppender("stdout_json_masked")
             assertInstanceOf(MaskingAppender::class.java, maskedAppender)
             assertTrue(maskedAppender.isStarted)
-            assertEquals(Level.ERROR, context.getLogger("org.apache.cxf").effectiveLevel)
-            assertEquals(Level.ERROR, context.getLogger("no.nav.common.cxf").effectiveLevel)
-            assertEquals(Level.OFF, context.getLogger("org.apache.tomcat.util.http.parser.Cookie").effectiveLevel)
+            assertEquals(
+                Level.DEBUG,
+                context.getLogger("no.nav.common.rest.filter.LogRequestFilter").effectiveLevel,
+            )
         } finally {
             context.stop()
         }

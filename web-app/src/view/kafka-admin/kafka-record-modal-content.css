@@ -4,6 +4,3 @@
   display: flex;
   flex-direction: column;
 }
-.kafka-record-modal-content .skjemaelement {
-  margin-bottom: 1.5rem;
-}

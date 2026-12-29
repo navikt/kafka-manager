@@ -79,16 +79,11 @@ export interface GetConsumerOffsetsRequest {
 	topicName: string
 }
 
-export interface GetConsumerGroupsRequest {
+interface GetConsumerGroupsRequest {
 	topicName: string
 }
 
-export interface GetLastRecordOffsetRequest {
-	topicName: string
-	topicPartition: number
-}
-
-export interface GetLastRecordOffsetsRequest {
+interface GetLastRecordOffsetsRequest {
 	topicName: string
 }
 
@@ -117,10 +112,6 @@ export interface TopicPartitionOffset {
 export interface AvailableTopic {
 	name: string
 	supportsRecordDeletion: boolean
-}
-
-export interface LastRecordOffsetResponse {
-	latestRecordOffset: number
 }
 
 export function getAvailableTopics(): Promise<AvailableTopic[]> {
@@ -154,13 +145,6 @@ export function getConsumerGroups(request: GetConsumerGroupsRequest): Promise<st
 	})
 }
 
-export function getLastRecordOffset(request: GetLastRecordOffsetRequest): Promise<LastRecordOffsetResponse> {
-	return postJson('/api/kafka/get-last-record-offset', {
-		topicName: request.topicName,
-		topicPartition: request.topicPartition
-	})
-}
-
 export function getLastRecordOffsets(request: GetLastRecordOffsetsRequest): Promise<TopicPartitionOffset[]> {
 	return postJson('/api/kafka/get-last-record-offsets', {
 		topicName: request.topicName
@@ -176,7 +160,7 @@ export function setConsumerOffset(request: SetConsumerOffsetRequest): Promise<vo
 	})
 }
 
-export interface DeleteRecordsRequest {
+interface DeleteRecordsRequest {
 	topicName: string
 	topicPartition: number
 	beforeOffset: number

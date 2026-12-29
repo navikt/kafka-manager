@@ -31,17 +31,6 @@ data class RecordFilter(
 )
 
 /**
- * Inndata for å hente endeforskyvningen til én partisjon.
- *
- * @property topicName navnet på Kafka-topicet.
- * @property topicPartition partisjonsnummeret.
- */
-data class GetLastRecordOffsetRequest(
-    val topicName: String,
-    val topicPartition: Int,
-)
-
-/**
  * Inndata for å hente endeforskyvningene til alle partisjonene i et Kafka-topic.
  *
  * @property topicName navnet på Kafka-topicet.

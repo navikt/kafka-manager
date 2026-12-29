@@ -26,34 +26,6 @@ class KafkaTopicOperationsAdapterTest {
     @Nested
     inner class LastRecordOffsets {
         @Test
-        fun `Søker til slutten av den valgte partisjonen og returnerer posisjonen`() {
-            // Arrange
-            val consumer = mockk<KafkaConsumer<Any?, Any?>>(relaxed = true)
-            val factory = mockk<KafkaClientFactory>()
-            every {
-                factory.createKafkaConsumerForTopic(
-                    consumerGroupId = null,
-                    topicName = "aiven-topic",
-                )
-            } returns consumer
-            val partition = TopicPartition("aiven-topic", 4)
-            every { consumer.position(partition) } returns 91L
-            val adapter = KafkaTopicOperationsAdapter(factory)
-
-            // Act
-            val offset = adapter.getLastRecordOffset(
-                topicName = "aiven-topic",
-                partition = 4,
-            )
-
-            // Assert
-            assertEquals(91L, offset)
-            verify { consumer.assign(setOf(partition)) }
-            verify { consumer.seekToEnd(setOf(partition)) }
-            verify { consumer.close() }
-        }
-
-        @Test
         fun `Returnerer offsetter sortert etter partisjonsnummer`() {
             // Arrange
             val consumer = mockk<KafkaConsumer<Any?, Any?>>(relaxed = true)
@@ -137,10 +109,7 @@ class KafkaTopicOperationsAdapterTest {
 
             // Act
             val exception = assertThrows<TopicConfigurationNotFoundException> {
-                adapter.getLastRecordOffset(
-                    topicName = "unknown-topic",
-                    partition = 0,
-                )
+                adapter.getLastRecordOffsets("unknown-topic")
             }
 
             // Assert
