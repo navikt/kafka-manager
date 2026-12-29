@@ -4,6 +4,7 @@ import com.ninjasquad.springmockk.MockkBean
 import io.mockk.every
 import io.mockk.justRun
 import io.mockk.verify
+import no.nav.kafkamanager.application.error.NegativeConsumerOffsetException
 import no.nav.kafkamanager.application.error.TopicConfigurationNotFoundException
 import no.nav.kafkamanager.application.service.KafkaConsumerGroupService
 import org.junit.jupiter.api.Test
@@ -109,5 +110,31 @@ constructor(
                 offset = offset,
             )
         }
+    }
+
+    @Test
+    fun `Returnerer bad request med ProblemDetail når consumer-offset er negativ`() {
+        // Arrange
+        every {
+            kafkaConsumerGroupService.setConsumerOffset(
+                groupId = "group",
+                topicName = "aiven-topic",
+                partition = 0,
+                offset = -1,
+            )
+        } throws NegativeConsumerOffsetException()
+
+        // Act
+        val result = mockMvc.perform(
+            post("/api/kafka/set-consumer-offset")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"groupId":"group","topicName":"aiven-topic","topicPartition":0,"offset":-1}"""),
+        )
+
+        // Assert
+        result
+            .andExpect(status().isBadRequest)
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.detail").value("offset must be non-negative"))
     }
 }

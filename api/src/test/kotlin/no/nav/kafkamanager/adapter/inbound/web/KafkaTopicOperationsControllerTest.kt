@@ -7,9 +7,9 @@ import io.mockk.verify
 import no.nav.kafkamanager.application.error.KafkaAdminOperationNotSupportedException
 import no.nav.kafkamanager.application.error.KafkaRecordDeletionException
 import no.nav.kafkamanager.application.error.NegativeRecordDeletionOffsetException
-import no.nav.kafkamanager.application.model.PartitionOffset
+import no.nav.kafkamanager.application.model.AvailableTopic
 import no.nav.kafkamanager.application.service.KafkaTopicOperationsService
-import no.nav.kafkamanager.domain.AvailableTopic
+import no.nav.kafkamanager.domain.PartitionOffset
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.Test

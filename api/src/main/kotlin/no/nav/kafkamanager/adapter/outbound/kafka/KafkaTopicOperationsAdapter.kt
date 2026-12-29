@@ -1,8 +1,8 @@
 package no.nav.kafkamanager.adapter.outbound.kafka
 
 import no.nav.kafkamanager.application.error.KafkaRecordDeletionException
-import no.nav.kafkamanager.application.model.PartitionOffset
 import no.nav.kafkamanager.application.port.outbound.KafkaTopicOperationsPort
+import no.nav.kafkamanager.domain.PartitionOffset
 import org.apache.kafka.clients.admin.RecordsToDelete
 import org.apache.kafka.common.TopicPartition
 import org.springframework.stereotype.Component

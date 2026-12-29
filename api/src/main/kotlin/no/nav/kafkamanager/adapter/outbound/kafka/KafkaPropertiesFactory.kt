@@ -11,8 +11,8 @@ import no.nav.common.kafka.util.KafkaEnvironmentVariables.KAFKA_SCHEMA_REGISTRY_
 import no.nav.common.kafka.util.KafkaEnvironmentVariables.KAFKA_TRUSTSTORE_PATH
 import no.nav.common.kafka.util.KafkaPropertiesBuilder
 import no.nav.common.utils.Credentials
+import no.nav.kafkamanager.application.policy.MAX_KAFKA_RECORDS
 import no.nav.kafkamanager.domain.DeserializerType
-import no.nav.kafkamanager.domain.KafkaRecordLimits
 import org.apache.kafka.clients.CommonClientConfigs.BOOTSTRAP_SERVERS_CONFIG
 import org.apache.kafka.clients.CommonClientConfigs.SECURITY_PROTOCOL_CONFIG
 import org.apache.kafka.clients.consumer.ConsumerConfig.ISOLATION_LEVEL_CONFIG
@@ -50,7 +50,7 @@ class KafkaPropertiesFactory(
             .consumerBuilder()
             .withBaseProperties()
             .withProp(ISOLATION_LEVEL_CONFIG, isolationLevel)
-            .withProp(MAX_POLL_RECORDS_CONFIG, KafkaRecordLimits.MAX_KAFKA_RECORDS)
+            .withProp(MAX_POLL_RECORDS_CONFIG, MAX_KAFKA_RECORDS)
             .withBrokerUrl(kafkaBrokerUrl)
             .withOnPremAuth(credentials.username, credentials.password)
             .withProp(KEY_DESERIALIZER_CLASS_CONFIG, findDeserializer(keyDeserializerType).name)
@@ -80,7 +80,7 @@ class KafkaPropertiesFactory(
         return KafkaPropertiesBuilder
             .consumerBuilder()
             .withBaseProperties()
-            .withProp(MAX_POLL_RECORDS_CONFIG, KafkaRecordLimits.MAX_KAFKA_RECORDS)
+            .withProp(MAX_POLL_RECORDS_CONFIG, MAX_KAFKA_RECORDS)
             .withAivenBrokerUrl()
             .withAivenAuth()
             .withProp(ISOLATION_LEVEL_CONFIG, isolationLevel)

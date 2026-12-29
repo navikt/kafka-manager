@@ -5,7 +5,6 @@ import no.nav.kafkamanager.application.error.KafkaAdminOperationNotSupportedExce
 import no.nav.kafkamanager.application.policy.KafkaTopicConfiguration
 import no.nav.kafkamanager.application.error.TopicConfigurationNotFoundException
 import no.nav.kafkamanager.config.EnvironmentProperties
-import no.nav.kafkamanager.config.AppConfig
 import no.nav.kafkamanager.domain.DeserializerType
 import no.nav.kafkamanager.domain.TopicConfig
 import no.nav.kafkamanager.domain.TopicLocation
@@ -49,7 +48,7 @@ class KafkaClientFactoryTest {
             val factory = KafkaClientFactory(
                 EnvironmentProperties(serviceUserName = "synthetic-user", serviceUserPassword = "synthetic-password"),
                 propertiesFactory,
-                KafkaTopicConfiguration(AppConfig(topics = listOf(topicConfig("allowed-topic", TopicLocation.ON_PREM)))),
+                KafkaTopicConfiguration(listOf(topicConfig("allowed-topic", TopicLocation.ON_PREM))),
             )
 
             // Act
@@ -76,7 +75,7 @@ class KafkaClientFactoryTest {
             val factory = KafkaClientFactory(
                 EnvironmentProperties(serviceUserName = "synthetic-user"),
                 propertiesFactory,
-                KafkaTopicConfiguration(AppConfig(topics = listOf(topicConfig("aiven-topic", TopicLocation.AIVEN)))),
+                KafkaTopicConfiguration(listOf(topicConfig("aiven-topic", TopicLocation.AIVEN))),
             )
 
             // Act
@@ -143,7 +142,7 @@ class KafkaClientFactoryTest {
             val factory = KafkaClientFactory(
                 EnvironmentProperties(),
                 propertiesFactory,
-                KafkaTopicConfiguration(AppConfig(topics = emptyList())),
+                KafkaTopicConfiguration(emptyList()),
             )
 
             // Act
@@ -188,7 +187,7 @@ class KafkaClientFactoryTest {
             val factory = KafkaClientFactory(
                 EnvironmentProperties(),
                 propertiesFactory,
-                KafkaTopicConfiguration(AppConfig(topics = listOf(topicConfig("aiven-topic", TopicLocation.AIVEN)))),
+                KafkaTopicConfiguration(listOf(topicConfig("aiven-topic", TopicLocation.AIVEN))),
             )
 
             // Act
@@ -316,7 +315,7 @@ class KafkaClientFactoryTest {
     private fun createFactory(topics: List<TopicConfig>) = KafkaClientFactory(
         EnvironmentProperties(),
         KafkaPropertiesFactory(StandardEnvironment()),
-        KafkaTopicConfiguration(AppConfig(topics = topics)),
+        KafkaTopicConfiguration(topics),
     )
 
     /** Lager konfigurasjon for et Kafka-topic med strengserialisering. */

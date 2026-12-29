@@ -3,12 +3,14 @@ package no.nav.kafkamanager.application.service
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import no.nav.kafkamanager.application.error.KafkaAdminOperationNotSupportedException
 import no.nav.kafkamanager.application.error.NegativeRecordDeletionOffsetException
-import no.nav.kafkamanager.application.model.PartitionOffset
+import no.nav.kafkamanager.application.error.TopicConfigurationNotFoundException
+import no.nav.kafkamanager.application.model.AvailableTopic
+import no.nav.kafkamanager.application.policy.KafkaTopicConfiguration
 import no.nav.kafkamanager.application.port.outbound.KafkaTopicOperationsPort
-import no.nav.kafkamanager.config.AppConfig
-import no.nav.kafkamanager.domain.AvailableTopic
 import no.nav.kafkamanager.domain.DeserializerType
+import no.nav.kafkamanager.domain.PartitionOffset
 import no.nav.kafkamanager.domain.TopicConfig
 import no.nav.kafkamanager.domain.TopicLocation
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -20,7 +22,7 @@ import org.junit.jupiter.api.Test
 /** Tester applikasjonstjenesten for Kafka-topic-operasjoner. */
 class KafkaTopicOperationsServiceTest {
     private val port = mockk<KafkaTopicOperationsPort>(relaxed = true)
-    private val service = KafkaTopicOperationsService(port, appConfig)
+    private val service = KafkaTopicOperationsService(port, kafkaTopicConfiguration)
 
     @Nested
     inner class AvailableTopics {
@@ -108,6 +110,28 @@ class KafkaTopicOperationsServiceTest {
         }
 
         @Test
+        fun `Avviser sletting for on-prem-topic før porten kalles`() {
+            // Act
+            assertThrows(KafkaAdminOperationNotSupportedException::class.java) {
+                service.deleteRecords("on-prem-topic", 0, 42)
+            }
+
+            // Assert
+            verify(exactly = 0) { port.deleteRecords(any(), any(), any()) }
+        }
+
+        @Test
+        fun `Avviser sletting for ukjent topic før porten kalles`() {
+            // Act
+            assertThrows(TopicConfigurationNotFoundException::class.java) {
+                service.deleteRecords("unknown-topic", 0, 42)
+            }
+
+            // Assert
+            verify(exactly = 0) { port.deleteRecords(any(), any(), any()) }
+        }
+
+        @Test
         fun `Propagerer slettingsfeil fra porten uendret`() {
             // Arrange
             val failure = IllegalStateException("synthetic delete failure")
@@ -124,7 +148,7 @@ class KafkaTopicOperationsServiceTest {
     }
 
     private companion object {
-        val appConfig = AppConfig(
+        val kafkaTopicConfiguration = KafkaTopicConfiguration(
             topics = listOf(
                 TopicConfig("aiven-topic", TopicLocation.AIVEN, DeserializerType.STRING, DeserializerType.STRING, null),
                 TopicConfig("on-prem-topic", TopicLocation.ON_PREM, DeserializerType.STRING, DeserializerType.STRING, null),

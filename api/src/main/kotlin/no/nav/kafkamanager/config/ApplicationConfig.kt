@@ -35,5 +35,5 @@ class ApplicationConfig {
     ): AppConfig = objectMapper.readValue<AppConfig>(properties.appConfigJson)
 
     @Bean
-    fun kafkaTopicConfiguration(appConfig: AppConfig) = KafkaTopicConfiguration(appConfig)
+    fun kafkaTopicConfiguration(appConfig: AppConfig) = KafkaTopicConfiguration(appConfig.topics)
 }

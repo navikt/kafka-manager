@@ -3,15 +3,16 @@ package no.nav.kafkamanager.adapter.inbound.web
 import no.nav.kafkamanager.application.error.InvalidRecordLimitException
 import no.nav.kafkamanager.application.error.KafkaAdminOperationNotSupportedException
 import no.nav.kafkamanager.application.error.KafkaRecordDeletionException
+import no.nav.kafkamanager.application.error.NegativeConsumerOffsetException
 import no.nav.kafkamanager.application.error.NegativeRecordDeletionOffsetException
 import no.nav.kafkamanager.application.error.RecordReadTimeoutException
 import no.nav.kafkamanager.application.error.TopicConfigurationNotFoundException
+import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
-import org.slf4j.LoggerFactory
 
 /**
  * Mapper applikasjonsfeil til RFC 9457 `application/problem+json`.
@@ -42,6 +43,12 @@ class KafkaApplicationExceptionHandler {
 
     @ExceptionHandler(NegativeRecordDeletionOffsetException::class)
     fun handleNegativeRecordDeletionOffset(exception: NegativeRecordDeletionOffsetException): ResponseEntity<ProblemDetail> = problem(
+        status = HttpStatus.BAD_REQUEST,
+        detail = exception.message,
+    )
+
+    @ExceptionHandler(NegativeConsumerOffsetException::class)
+    fun handleNegativeConsumerOffset(exception: NegativeConsumerOffsetException): ResponseEntity<ProblemDetail> = problem(
         status = HttpStatus.BAD_REQUEST,
         detail = exception.message,
     )

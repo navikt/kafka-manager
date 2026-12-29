@@ -1,6 +1,7 @@
 package no.nav.kafkamanager.application.service
 
 import no.nav.kafkamanager.application.ApplicationService
+import no.nav.kafkamanager.application.error.NegativeConsumerOffsetException
 import no.nav.kafkamanager.application.policy.KafkaTopicConfiguration
 import no.nav.kafkamanager.application.port.outbound.ConsumerGroupPort
 import no.nav.kafkamanager.domain.ConsumerOffset
@@ -53,6 +54,7 @@ class KafkaConsumerGroupService(
      * @param topicName navnet på Kafka-topicet.
      * @param partition partisjonsnummeret.
      * @param offset den nye offsetten.
+     * @throws NegativeConsumerOffsetException hvis offsetten er negativ.
      */
     fun setConsumerOffset(
         groupId: String,
@@ -60,6 +62,7 @@ class KafkaConsumerGroupService(
         partition: Int,
         offset: Long,
     ) {
+        if (offset < 0) throw NegativeConsumerOffsetException()
         consumerGroupPort.setConsumerOffset(
             groupId = groupId,
             topicName = topicName,
