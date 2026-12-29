@@ -19,7 +19,11 @@ class KafkaConsumerGroupAdapter(
 ) : ConsumerGroupPort {
     private val logger = LoggerFactory.getLogger(javaClass)
 
-    @Cacheable(cacheNames = ["consumer-groups"], key = "'aiven'", sync = true)
+    @Cacheable(
+        cacheNames = ["consumer-groups"],
+        key = "'aiven'",
+        sync = true,
+    )
     override fun getConsumerGroupsByTopic(): Map<String, List<String>> =
         kafkaClientFactory.createAivenAdminClient().use { admin ->
             loadGroupsByTopic(admin)

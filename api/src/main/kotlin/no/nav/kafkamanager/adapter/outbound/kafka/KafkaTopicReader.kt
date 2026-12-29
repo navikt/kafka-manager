@@ -33,7 +33,11 @@ internal class KafkaTopicReader(
         .associateWith { partition ->
             val endOffset = snapshotEndOffsets.getValue(partition)
             val fromOffset = if (request.fromEnd) endOffset - maxRecords else request.fromOffset
-            fromOffset.coerceIn(beginningOffsets.getValue(partition), endOffset)
+
+            fromOffset.coerceIn(
+                minimumValue = beginningOffsets.getValue(partition),
+                maximumValue = endOffset,
+            )
         }.toMutableMap()
     private val windowEndOffsets = snapshotEndOffsets.toMutableMap()
     private val pendingPartitions = mutableSetOf<TopicPartition>()
@@ -43,9 +47,16 @@ internal class KafkaTopicReader(
         seekInitialWindow()
         val deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos()
 
-        readCurrentWindow(deadline, stopAtRecordLimit = true)
+        readCurrentWindow(
+            deadline = deadline,
+            stopAtRecordLimit = true,
+        )
+
         while (request.fromEnd && kafkaRecords.size < maxRecords && seekPreviousWindow()) {
-            readCurrentWindow(deadline, stopAtRecordLimit = false)
+            readCurrentWindow(
+                deadline = deadline,
+                stopAtRecordLimit = false,
+            )
         }
 
         return if (request.fromEnd) {
@@ -94,7 +105,11 @@ internal class KafkaTopicReader(
             .records(request.topicName)
             .filter { it.offset() < windowEndOffsets.getValue(TopicPartition(it.topic(), it.partition())) }
             .map { it.toKafkaRecord() }
-        return filterRecords(request.filter, records)
+
+        return filterRecords(
+            filter = request.filter,
+            records = records,
+        )
     }
 
     /** Ved lesing fra slutten prioriteres høyeste offset innenfor hver partisjon, ikke på tvers. */

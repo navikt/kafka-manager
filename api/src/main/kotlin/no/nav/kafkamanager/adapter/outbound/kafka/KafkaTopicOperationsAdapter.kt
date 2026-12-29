@@ -14,7 +14,10 @@ class KafkaTopicOperationsAdapter(
 ) : KafkaTopicOperationsPort {
     override fun getLastRecordOffset(topicName: String, partition: Int): Long {
         val topicPartition = TopicPartition(topicName, partition)
-        val kafkaConsumer = kafkaClientFactory.createKafkaConsumerForTopic(null, topicName)
+        val kafkaConsumer = kafkaClientFactory.createKafkaConsumerForTopic(
+            consumerGroupId = null,
+            topicName = topicName,
+        )
 
         kafkaConsumer.use { consumer ->
             consumer.assign(singleton(topicPartition))
@@ -24,7 +27,10 @@ class KafkaTopicOperationsAdapter(
     }
 
     override fun getLastRecordOffsets(topicName: String): List<PartitionOffset> {
-        val kafkaConsumer = kafkaClientFactory.createKafkaConsumerForTopic(null, topicName)
+        val kafkaConsumer = kafkaClientFactory.createKafkaConsumerForTopic(
+            consumerGroupId = null,
+            topicName = topicName,
+        )
 
         kafkaConsumer.use { consumer ->
             val topicPartitions = consumer.topicPartitions(topicName)

@@ -22,5 +22,11 @@ fun filterRecords(
 
 private fun insensitiveText(text: String): String = text
     .lowercase(Locale.getDefault())
-    .replace(" ", "")
-    .replace("\n", "")
+    .replace(
+        oldValue = " ",
+        newValue = "",
+    )
+    .replace(
+        oldValue = "\n",
+        newValue = "",
+    )

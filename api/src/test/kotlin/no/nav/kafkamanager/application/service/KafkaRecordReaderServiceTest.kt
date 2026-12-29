@@ -31,7 +31,16 @@ class KafkaRecordReaderServiceTest {
             filter = null,
             fromEnd = true,
         )
-        val records = listOf(KafkaRecord(1, "key", "value", emptyList(), 1, 7))
+        val records = listOf(
+            KafkaRecord(
+                partition = 1,
+                key = "key",
+                value = "value",
+                headers = emptyList(),
+                timestamp = 1,
+                offset = 7,
+            ),
+        )
         every { port.readTopic(query) } returns records
 
         // Act

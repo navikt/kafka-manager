@@ -84,7 +84,12 @@ constructor(
                 partition = 0,
                 key = "key",
                 value = "value",
-                headers = listOf(KafkaRecordHeader("trace-id", "trace-123")),
+                headers = listOf(
+                    KafkaRecordHeader(
+                        name = "trace-id",
+                        value = "trace-123",
+                    ),
+                ),
                 timestamp = 123,
                 offset = 42,
             ),
@@ -111,7 +116,14 @@ constructor(
 
     @Test
     fun `Mapper ugyldig antall poster fra lesertjenesten til bad request`() {
-        val query = ReadTopicQuery("aiven-topic", false, 0, 101, 0, null)
+        val query = ReadTopicQuery(
+            topicName = "aiven-topic",
+            topicAllPartitions = false,
+            topicPartition = 0,
+            maxRecords = 101,
+            fromOffset = 0,
+            filter = null,
+        )
         every { kafkaRecordReaderService.readTopic(query) } throws InvalidRecordLimitException()
 
         val result = mockMvc.perform(
@@ -131,7 +143,14 @@ constructor(
 
     @Test
     fun `Returnerer gateway timeout når postlesingen overskrider tidsbudsjettet`() {
-        val query = ReadTopicQuery("aiven-topic", false, 0, 10, 0, null)
+        val query = ReadTopicQuery(
+            topicName = "aiven-topic",
+            topicAllPartitions = false,
+            topicPartition = 0,
+            maxRecords = 10,
+            fromOffset = 0,
+            filter = null,
+        )
         every { kafkaRecordReaderService.readTopic(query) } throws RecordReadTimeoutException()
 
         val result = mockMvc.perform(

@@ -30,13 +30,21 @@ class KafkaTopicOperationsAdapterTest {
             // Arrange
             val consumer = mockk<KafkaConsumer<Any?, Any?>>(relaxed = true)
             val factory = mockk<KafkaClientFactory>()
-            every { factory.createKafkaConsumerForTopic(null, "aiven-topic") } returns consumer
+            every {
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = null,
+                    topicName = "aiven-topic",
+                )
+            } returns consumer
             val partition = TopicPartition("aiven-topic", 4)
             every { consumer.position(partition) } returns 91L
             val adapter = KafkaTopicOperationsAdapter(factory)
 
             // Act
-            val offset = adapter.getLastRecordOffset("aiven-topic", 4)
+            val offset = adapter.getLastRecordOffset(
+                topicName = "aiven-topic",
+                partition = 4,
+            )
 
             // Assert
             assertEquals(91L, offset)
@@ -50,7 +58,12 @@ class KafkaTopicOperationsAdapterTest {
             // Arrange
             val consumer = mockk<KafkaConsumer<Any?, Any?>>(relaxed = true)
             val factory = mockk<KafkaClientFactory>()
-            every { factory.createKafkaConsumerForTopic(null, "aiven-topic") } returns consumer
+            every {
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = null,
+                    topicName = "aiven-topic",
+                )
+            } returns consumer
             every { consumer.partitionsFor("aiven-topic") } returns listOf(
                 PartitionInfo("aiven-topic", 2, null, emptyArray(), emptyArray()),
                 PartitionInfo("aiven-topic", 0, null, emptyArray(), emptyArray()),
@@ -68,9 +81,18 @@ class KafkaTopicOperationsAdapterTest {
             // Assert
             assertEquals(
                 setOf(
-                    PartitionOffset(0, 10),
-                    PartitionOffset(1, 20),
-                    PartitionOffset(2, 30),
+                    PartitionOffset(
+                        partition = 0,
+                        offset = 10,
+                    ),
+                    PartitionOffset(
+                        partition = 1,
+                        offset = 20,
+                    ),
+                    PartitionOffset(
+                        partition = 2,
+                        offset = 30,
+                    ),
                 ),
                 offsets.toSet(),
             )
@@ -82,7 +104,12 @@ class KafkaTopicOperationsAdapterTest {
             // Arrange
             val consumer = mockk<KafkaConsumer<Any?, Any?>>(relaxed = true)
             val factory = mockk<KafkaClientFactory>()
-            every { factory.createKafkaConsumerForTopic(null, "aiven-topic") } returns consumer
+            every {
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = null,
+                    topicName = "aiven-topic",
+                )
+            } returns consumer
             every { consumer.partitionsFor("aiven-topic") } returns emptyList()
             val adapter = KafkaTopicOperationsAdapter(factory)
 
@@ -99,13 +126,21 @@ class KafkaTopicOperationsAdapterTest {
         fun `Propagerer ukjent topic-feil fra klientfabrikken`() {
             // Arrange
             val factory = mockk<KafkaClientFactory>()
-            every { factory.createKafkaConsumerForTopic(null, "unknown-topic") } throws
+            every {
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = null,
+                    topicName = "unknown-topic",
+                )
+            } throws
                 TopicConfigurationNotFoundException()
             val adapter = KafkaTopicOperationsAdapter(factory)
 
             // Act
             val exception = assertThrows<TopicConfigurationNotFoundException> {
-                adapter.getLastRecordOffset("unknown-topic", 0)
+                adapter.getLastRecordOffset(
+                    topicName = "unknown-topic",
+                    partition = 0,
+                )
             }
 
             // Assert
@@ -128,7 +163,11 @@ class KafkaTopicOperationsAdapterTest {
             val adapter = KafkaTopicOperationsAdapter(factory)
 
             // Act
-            adapter.deleteRecords("aiven-topic", 2, 42)
+            adapter.deleteRecords(
+                topicName = "aiven-topic",
+                partition = 2,
+                beforeOffset = 42,
+            )
 
             // Assert
             verify { admin.deleteRecords(capture(requestedDeletion)) }
@@ -154,7 +193,11 @@ class KafkaTopicOperationsAdapterTest {
 
             // Act
             val exception = assertThrows<KafkaRecordDeletionException> {
-                adapter.deleteRecords("aiven-topic", 2, 25)
+                adapter.deleteRecords(
+                    topicName = "aiven-topic",
+                    partition = 2,
+                    beforeOffset = 25,
+                )
             }
 
             // Assert
@@ -172,7 +215,11 @@ class KafkaTopicOperationsAdapterTest {
 
             // Act
             val exception = assertThrows<KafkaAdminOperationNotSupportedException> {
-                adapter.deleteRecords("on-prem-topic", 0, 1)
+                adapter.deleteRecords(
+                    topicName = "on-prem-topic",
+                    partition = 0,
+                    beforeOffset = 1,
+                )
             }
 
             // Assert

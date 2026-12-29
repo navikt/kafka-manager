@@ -45,8 +45,20 @@ constructor(
     fun `Henter tilgjengelige Kafka-topics med støtte for sletting av poster`() {
         every { kafkaTopicOperationsService.getAvailableTopics() } returns
             listOf(
-                TopicConfig("aiven-topic", TopicLocation.AIVEN, DeserializerType.STRING, DeserializerType.STRING, null),
-                TopicConfig("on-prem-topic", TopicLocation.ON_PREM, DeserializerType.STRING, DeserializerType.STRING, null),
+                TopicConfig(
+                    name = "aiven-topic",
+                    location = TopicLocation.AIVEN,
+                    keyDeserializerType = DeserializerType.STRING,
+                    valueDeserializerType = DeserializerType.STRING,
+                    isolationLevel = null,
+                ),
+                TopicConfig(
+                    name = "on-prem-topic",
+                    location = TopicLocation.ON_PREM,
+                    keyDeserializerType = DeserializerType.STRING,
+                    valueDeserializerType = DeserializerType.STRING,
+                    isolationLevel = null,
+                ),
             )
 
         val result = mockMvc.perform(get("/api/kafka/available-topics"))
@@ -64,7 +76,13 @@ constructor(
 
     @Test
     fun `Sletter poster for et støttet Kafka-topic og videresender parametrene til tjenesten`() {
-        justRun { kafkaTopicOperationsService.deleteRecords("aiven-topic", 2, 42) }
+        justRun {
+            kafkaTopicOperationsService.deleteRecords(
+                topicName = "aiven-topic",
+                partition = 2,
+                beforeOffset = 42,
+            )
+        }
 
         val result = mockMvc.perform(
             post("/api/kafka/delete-records")
@@ -73,12 +91,24 @@ constructor(
         )
 
         result.andExpect(status().isNoContent)
-        verify(exactly = 1) { kafkaTopicOperationsService.deleteRecords("aiven-topic", 2, 42) }
+        verify(exactly = 1) {
+            kafkaTopicOperationsService.deleteRecords(
+                topicName = "aiven-topic",
+                partition = 2,
+                beforeOffset = 42,
+            )
+        }
     }
 
     @Test
     fun `Returnerer ikke implementert når Kafka-topicet ikke støtter sletting av poster`() {
-        every { kafkaTopicOperationsService.deleteRecords("on-prem-topic", 0, 42) } throws
+        every {
+            kafkaTopicOperationsService.deleteRecords(
+                topicName = "on-prem-topic",
+                partition = 0,
+                beforeOffset = 42,
+            )
+        } throws
             KafkaAdminOperationNotSupportedException()
 
         val result = mockMvc.perform(
@@ -91,7 +121,13 @@ constructor(
             .andExpect(status().isNotImplemented)
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.detail").value("Kafka admin operations are not supported for this topic"))
-        verify(exactly = 1) { kafkaTopicOperationsService.deleteRecords("on-prem-topic", 0, 42) }
+        verify(exactly = 1) {
+            kafkaTopicOperationsService.deleteRecords(
+                topicName = "on-prem-topic",
+                partition = 0,
+                beforeOffset = 42,
+            )
+        }
     }
 
     @Test
@@ -159,7 +195,16 @@ constructor(
 
     @Test
     fun `Henter siste postoffset for alle partisjoner fra topic-operasjonstjenesten`() {
-        val offsets = listOf(PartitionOffset(0, 42), PartitionOffset(1, 84))
+        val offsets = listOf(
+            PartitionOffset(
+                partition = 0,
+                offset = 42,
+            ),
+            PartitionOffset(
+                partition = 1,
+                offset = 84,
+            ),
+        )
         val request = GetLastRecordOffsetsRequest("aiven-topic")
         every { kafkaTopicOperationsService.getLastRecordOffsets(request.topicName) } returns offsets
 
@@ -181,8 +226,16 @@ constructor(
 
     @Test
     fun `Henter siste postoffset for én partisjon fra topic-operasjonstjenesten`() {
-        (val topicName, val topicPartition) = GetLastRecordOffsetRequest("aiven-topic", 0)
-        every { kafkaTopicOperationsService.getLastRecordOffset(topicName, topicPartition) } returns 42
+        (val topicName, val topicPartition) = GetLastRecordOffsetRequest(
+            topicName = "aiven-topic",
+            topicPartition = 0,
+        )
+        every {
+            kafkaTopicOperationsService.getLastRecordOffset(
+                topicName = topicName,
+                partition = topicPartition,
+            )
+        } returns 42
 
         val result = mockMvc.perform(
             post("/api/kafka/get-last-record-offset")
@@ -194,7 +247,10 @@ constructor(
             .andExpect(status().isOk)
             .andExpect(content().json("""{"latestRecordOffset":42}"""))
         verify(exactly = 1) {
-            kafkaTopicOperationsService.getLastRecordOffset(topicName, topicPartition)
+            kafkaTopicOperationsService.getLastRecordOffset(
+                topicName = topicName,
+                partition = topicPartition,
+            )
         }
     }
 }

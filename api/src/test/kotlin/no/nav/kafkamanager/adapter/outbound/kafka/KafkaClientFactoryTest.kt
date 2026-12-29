@@ -2,8 +2,8 @@ package no.nav.kafkamanager.adapter.outbound.kafka
 
 import no.nav.common.utils.Credentials
 import no.nav.kafkamanager.application.error.KafkaAdminOperationNotSupportedException
-import no.nav.kafkamanager.application.policy.KafkaTopicConfiguration
 import no.nav.kafkamanager.application.error.TopicConfigurationNotFoundException
+import no.nav.kafkamanager.application.policy.KafkaTopicConfiguration
 import no.nav.kafkamanager.config.EnvironmentProperties
 import no.nav.kafkamanager.domain.DeserializerType
 import no.nav.kafkamanager.domain.TopicConfig
@@ -14,10 +14,10 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.springframework.core.env.StandardEnvironment
 import org.springframework.mock.env.MockEnvironment
 import java.util.Properties
@@ -46,13 +46,26 @@ class KafkaClientFactoryTest {
                 }
             }
             val factory = KafkaClientFactory(
-                EnvironmentProperties(serviceUserName = "synthetic-user", serviceUserPassword = "synthetic-password"),
-                propertiesFactory,
-                KafkaTopicConfiguration(listOf(topicConfig("allowed-topic", TopicLocation.ON_PREM))),
+                environmentProperties = EnvironmentProperties(
+                    serviceUserName = "synthetic-user",
+                    serviceUserPassword = "synthetic-password",
+                ),
+                kafkaPropertiesFactory = propertiesFactory,
+                kafkaTopicConfiguration = KafkaTopicConfiguration(
+                    listOf(
+                        topicConfig(
+                            name = "allowed-topic",
+                            location = TopicLocation.ON_PREM,
+                        ),
+                    ),
+                ),
             )
 
             // Act
-            val consumer = factory.createKafkaConsumerForTopic("test-group", "allowed-topic")
+            val consumer = factory.createKafkaConsumerForTopic(
+                consumerGroupId = "test-group",
+                topicName = "allowed-topic",
+            )
 
             // Assert
             assertNotNull(receivedCredentials)
@@ -73,13 +86,23 @@ class KafkaClientFactoryTest {
                 ): Properties = properties
             }
             val factory = KafkaClientFactory(
-                EnvironmentProperties(serviceUserName = "synthetic-user"),
-                propertiesFactory,
-                KafkaTopicConfiguration(listOf(topicConfig("aiven-topic", TopicLocation.AIVEN))),
+                environmentProperties = EnvironmentProperties(serviceUserName = "synthetic-user"),
+                kafkaPropertiesFactory = propertiesFactory,
+                kafkaTopicConfiguration = KafkaTopicConfiguration(
+                    listOf(
+                        topicConfig(
+                            name = "aiven-topic",
+                            location = TopicLocation.AIVEN,
+                        ),
+                    ),
+                ),
             )
 
             // Act
-            val consumer = factory.createKafkaConsumerForTopic("aiven-group", "aiven-topic")
+            val consumer = factory.createKafkaConsumerForTopic(
+                consumerGroupId = "aiven-group",
+                topicName = "aiven-topic",
+            )
 
             // Assert
             assertNotNull(consumer)
@@ -93,7 +116,10 @@ class KafkaClientFactoryTest {
 
             // Act
             val exception = assertThrows<TopicConfigurationNotFoundException> {
-                factory.createKafkaConsumerForTopic(null, "unknown-topic")
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = null,
+                    topicName = "unknown-topic",
+                )
             }
 
             // Assert
@@ -140,9 +166,9 @@ class KafkaClientFactoryTest {
                 }
             }
             val factory = KafkaClientFactory(
-                EnvironmentProperties(),
-                propertiesFactory,
-                KafkaTopicConfiguration(emptyList()),
+                environmentProperties = EnvironmentProperties(),
+                kafkaPropertiesFactory = propertiesFactory,
+                kafkaTopicConfiguration = KafkaTopicConfiguration(emptyList()),
             )
 
             // Act
@@ -155,11 +181,17 @@ class KafkaClientFactoryTest {
         @Test
         fun `Validerer administrasjonsstøtte uten å opprette en klient`() {
             // Arrange
-            val aivenTopic = topicConfig("aiven-topic", TopicLocation.AIVEN)
+            val aivenTopic = topicConfig(
+                name = "aiven-topic",
+                location = TopicLocation.AIVEN,
+            )
             val factory = createFactory(
                 listOf(
                     aivenTopic,
-                    topicConfig("on-prem-topic", TopicLocation.ON_PREM),
+                    topicConfig(
+                        name = "on-prem-topic",
+                        location = TopicLocation.ON_PREM,
+                    ),
                 ),
             )
 
@@ -185,9 +217,16 @@ class KafkaClientFactoryTest {
                 override fun createAivenAdminProperties(): Properties = consumerProperties()
             }
             val factory = KafkaClientFactory(
-                EnvironmentProperties(),
-                propertiesFactory,
-                KafkaTopicConfiguration(listOf(topicConfig("aiven-topic", TopicLocation.AIVEN))),
+                environmentProperties = EnvironmentProperties(),
+                kafkaPropertiesFactory = propertiesFactory,
+                kafkaTopicConfiguration = KafkaTopicConfiguration(
+                    listOf(
+                        topicConfig(
+                            name = "aiven-topic",
+                            location = TopicLocation.AIVEN,
+                        ),
+                    ),
+                ),
             )
 
             // Act
@@ -201,7 +240,14 @@ class KafkaClientFactoryTest {
         @Test
         fun `Avviser administrasjonsoperasjoner på Kafka-topics uten støtte`() {
             // Arrange
-            val factory = createFactory(listOf(topicConfig("on-prem-topic", TopicLocation.ON_PREM)))
+            val factory = createFactory(
+                listOf(
+                    topicConfig(
+                        name = "on-prem-topic",
+                        location = TopicLocation.ON_PREM,
+                    ),
+                ),
+            )
 
             // Act
             val exception = assertThrows<KafkaAdminOperationNotSupportedException> {
@@ -236,7 +282,10 @@ class KafkaClientFactoryTest {
             var fallbackCalled = false
 
             // Act
-            val credentials = resolveServiceUserCredentials("synthetic-user", "synthetic-password") {
+            val credentials = resolveServiceUserCredentials(
+                serviceUserName = "synthetic-user",
+                serviceUserPassword = "synthetic-password",
+            ) {
                 fallbackCalled = true
                 Credentials("mounted-user", "mounted-password")
             }
@@ -254,7 +303,10 @@ class KafkaClientFactoryTest {
             var fallbackCalled = false
 
             // Act
-            val credentials = resolveServiceUserCredentials("", "  ") {
+            val credentials = resolveServiceUserCredentials(
+                serviceUserName = "",
+                serviceUserPassword = "  ",
+            ) {
                 fallbackCalled = true
                 mountedCredentials
             }
@@ -272,7 +324,10 @@ class KafkaClientFactoryTest {
 
             // Act
             val exception = assertThrows<IllegalStateException> {
-                resolveServiceUserCredentials(syntheticCanary, "") {
+                resolveServiceUserCredentials(
+                    serviceUserName = syntheticCanary,
+                    serviceUserPassword = "",
+                ) {
                     fallbackCalled = true
                     Credentials("mounted-user", "mounted-password")
                 }
@@ -295,7 +350,10 @@ class KafkaClientFactoryTest {
 
             // Act
             val exception = assertThrows<IllegalStateException> {
-                resolveServiceUserCredentials("", syntheticCanary) {
+                resolveServiceUserCredentials(
+                    serviceUserName = "",
+                    serviceUserPassword = syntheticCanary,
+                ) {
                     fallbackCalled = true
                     Credentials("mounted-user", "mounted-password")
                 }
@@ -313,9 +371,9 @@ class KafkaClientFactoryTest {
 
     /** Lager en klientfabrikk med de oppgitte Kafka-topic-konfigurasjonene. */
     private fun createFactory(topics: List<TopicConfig>) = KafkaClientFactory(
-        EnvironmentProperties(),
-        KafkaPropertiesFactory(StandardEnvironment()),
-        KafkaTopicConfiguration(topics),
+        environmentProperties = EnvironmentProperties(),
+        kafkaPropertiesFactory = KafkaPropertiesFactory(StandardEnvironment()),
+        kafkaTopicConfiguration = KafkaTopicConfiguration(topics),
     )
 
     /** Lager konfigurasjon for et Kafka-topic med strengserialisering. */

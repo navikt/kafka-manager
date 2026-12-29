@@ -282,7 +282,12 @@ class KafkaConsumerGroupServiceTest {
             // Arrange
             val consumer = mockk<KafkaConsumer<Any?, Any?>>(relaxed = true)
             val factory = mockk<KafkaClientFactory>()
-            every { factory.createKafkaConsumerForTopic("group-a", "events") } returns consumer
+            every {
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = "group-a",
+                    topicName = "events",
+                )
+            } returns consumer
             every { consumer.partitionsFor("events") } returns listOf(
                 PartitionInfo("events", 0, mockk<Node>(), emptyArray(), emptyArray()),
                 PartitionInfo("events", 1, mockk<Node>(), emptyArray(), emptyArray()),
@@ -297,10 +302,21 @@ class KafkaConsumerGroupServiceTest {
             val service = service(factory)
 
             // Act
-            val offsets = service.getConsumerOffsets("group-a", "events")
+            val offsets = service.getConsumerOffsets(
+                groupId = "group-a",
+                topicName = "events",
+            )
 
             // Assert
-            assertEquals(listOf(ConsumerOffset(partition = 0, offset = 17)), offsets)
+            assertEquals(
+                listOf(
+                    ConsumerOffset(
+                        partition = 0,
+                        offset = 17,
+                    ),
+                ),
+                offsets,
+            )
             verify { consumer.close() }
         }
     }
@@ -313,12 +329,22 @@ class KafkaConsumerGroupServiceTest {
             // Arrange
             val consumer = mockk<KafkaConsumer<Any?, Any?>>(relaxed = true)
             val factory = mockk<KafkaClientFactory>()
-            every { factory.createKafkaConsumerForTopic("group-a", "events") } returns consumer
+            every {
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = "group-a",
+                    topicName = "events",
+                )
+            } returns consumer
             val partition = TopicPartition("events", 3)
             val service = service(factory)
 
             // Act
-            service.setConsumerOffset("group-a", "events", 3, 29)
+            service.setConsumerOffset(
+                groupId = "group-a",
+                topicName = "events",
+                partition = 3,
+                offset = 29,
+            )
 
             // Assert
             verify { consumer.assign(listOf(partition)) }
@@ -338,11 +364,23 @@ class KafkaConsumerGroupServiceTest {
 
             // Act
             assertThrows<NegativeConsumerOffsetException> {
-                service.setConsumerOffset("group-a", "events", 3, -1)
+                service.setConsumerOffset(
+                    groupId = "group-a",
+                    topicName = "events",
+                    partition = 3,
+                    offset = -1,
+                )
             }
 
             // Assert
-            verify(exactly = 0) { consumerGroupPort.setConsumerOffset(any(), any(), any(), any()) }
+            verify(exactly = 0) {
+                consumerGroupPort.setConsumerOffset(
+                    groupId = any(),
+                    topicName = any(),
+                    partition = any(),
+                    offset = any(),
+                )
+            }
         }
 
         @Test
@@ -355,10 +393,22 @@ class KafkaConsumerGroupServiceTest {
             )
 
             // Act
-            service.setConsumerOffset("group-a", "events", 3, 0)
+            service.setConsumerOffset(
+                groupId = "group-a",
+                topicName = "events",
+                partition = 3,
+                offset = 0,
+            )
 
             // Assert
-            verify(exactly = 1) { consumerGroupPort.setConsumerOffset("group-a", "events", 3, 0) }
+            verify(exactly = 1) {
+                consumerGroupPort.setConsumerOffset(
+                    groupId = "group-a",
+                    topicName = "events",
+                    partition = 3,
+                    offset = 0,
+                )
+            }
         }
     }
 
@@ -437,9 +487,18 @@ class KafkaConsumerGroupServiceTest {
 
     private companion object {
         val configuredTopics = listOf(
-            topicConfig("events", TopicLocation.AIVEN),
-            topicConfig("another-topic", TopicLocation.AIVEN),
-            topicConfig("on-prem-topic", TopicLocation.ON_PREM),
+            topicConfig(
+                name = "events",
+                location = TopicLocation.AIVEN,
+            ),
+            topicConfig(
+                name = "another-topic",
+                location = TopicLocation.AIVEN,
+            ),
+            topicConfig(
+                name = "on-prem-topic",
+                location = TopicLocation.ON_PREM,
+            ),
         )
 
         fun topicConfig(

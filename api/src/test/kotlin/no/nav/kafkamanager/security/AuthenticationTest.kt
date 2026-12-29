@@ -159,26 +159,36 @@ constructor(
     @Test
     fun `Godtar offset-endring med gyldig CSRF-cookie og header`() {
         val csrfCookie = getCsrfCookie()
-        (val groupId, val topicName, val topicPartition, val offset) = SetConsumerOffsetRequest("test-group", "test-topic", 0, 42)
+        (val groupId, val topicName, val topicPartition, val offset) = SetConsumerOffsetRequest(
+            groupId = "test-group",
+            topicName = "test-topic",
+            topicPartition = 0,
+            offset = 42,
+        )
         justRun {
             kafkaConsumerGroupService.setConsumerOffset(
-                groupId,
-                topicName,
-                topicPartition,
-                offset,
+                groupId = groupId,
+                topicName = topicName,
+                partition = topicPartition,
+                offset = offset,
             )
         }
 
         mockMvc
-            .perform(setOffsetRequest(csrfCookie, csrfCookie.value))
+            .perform(
+                setOffsetRequest(
+                    csrfCookie = csrfCookie,
+                    csrfHeader = csrfCookie.value,
+                ),
+            )
             .andExpect(status().isOk)
 
         verify(exactly = 1) {
             kafkaConsumerGroupService.setConsumerOffset(
-                groupId,
-                topicName,
-                topicPartition,
-                offset,
+                groupId = groupId,
+                topicName = topicName,
+                partition = topicPartition,
+                offset = offset,
             )
         }
     }
@@ -188,10 +198,22 @@ constructor(
         val csrfCookie = getCsrfCookie()
 
         mockMvc
-            .perform(setOffsetRequest(csrfCookie, null))
+            .perform(
+                setOffsetRequest(
+                    csrfCookie = csrfCookie,
+                    csrfHeader = null,
+                ),
+            )
             .andExpect(status().isForbidden)
 
-        verify(exactly = 0) { kafkaConsumerGroupService.setConsumerOffset(any(), any(), any(), any()) }
+        verify(exactly = 0) {
+            kafkaConsumerGroupService.setConsumerOffset(
+                groupId = any(),
+                topicName = any(),
+                partition = any(),
+                offset = any(),
+            )
+        }
     }
 
     @Test
@@ -199,10 +221,22 @@ constructor(
         val csrfCookie = getCsrfCookie()
 
         mockMvc
-            .perform(setOffsetRequest(csrfCookie, "not-the-cookie-token"))
+            .perform(
+                setOffsetRequest(
+                    csrfCookie = csrfCookie,
+                    csrfHeader = "not-the-cookie-token",
+                ),
+            )
             .andExpect(status().isForbidden)
 
-        verify(exactly = 0) { kafkaConsumerGroupService.setConsumerOffset(any(), any(), any(), any()) }
+        verify(exactly = 0) {
+            kafkaConsumerGroupService.setConsumerOffset(
+                groupId = any(),
+                topicName = any(),
+                partition = any(),
+                offset = any(),
+            )
+        }
     }
 
     @Test

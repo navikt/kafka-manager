@@ -35,7 +35,12 @@ class KafkaRecordReadAdapterTest {
             // Arrange
             val consumer = mockk<KafkaConsumer<Any?, Any?>>(relaxed = true)
             val factory = mockk<KafkaClientFactory>()
-            every { factory.createKafkaConsumerForTopic(null, "events") } returns consumer
+            every {
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = null,
+                    topicName = "events",
+                )
+            } returns consumer
             val partition = TopicPartition("events", 2)
             every { consumer.beginningOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 0L)
             every { consumer.endOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 2L)
@@ -74,7 +79,17 @@ class KafkaRecordReadAdapterTest {
 
             // Assert
             assertEquals(1, records.size)
-            assertEquals(KafkaRecord(2, "first", "value-a", emptyList(), -1, 0), records.single())
+            assertEquals(
+                KafkaRecord(
+                    partition = 2,
+                    key = "first",
+                    value = "value-a",
+                    headers = emptyList(),
+                    timestamp = -1,
+                    offset = 0,
+                ),
+                records.single(),
+            )
             verify { consumer.assign(listOf(partition)) }
             verify { consumer.seek(partition, 0) }
             verify { consumer.close() }
@@ -85,7 +100,12 @@ class KafkaRecordReadAdapterTest {
             // Arrange
             val consumer = mockk<KafkaConsumer<Any?, Any?>>(relaxed = true)
             val factory = mockk<KafkaClientFactory>()
-            every { factory.createKafkaConsumerForTopic(null, "events") } returns consumer
+            every {
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = null,
+                    topicName = "events",
+                )
+            } returns consumer
             every { consumer.partitionsFor("events") } returns listOf(
                 PartitionInfo("events", 0, null, emptyArray(), emptyArray()),
                 PartitionInfo("events", 1, null, emptyArray(), emptyArray()),
@@ -149,7 +169,12 @@ class KafkaRecordReadAdapterTest {
         fun `Avviser ukjente Kafka-topics før consumeren brukes`() {
             // Arrange
             val factory = mockk<KafkaClientFactory>()
-            every { factory.createKafkaConsumerForTopic(null, "unknown-topic") } throws
+            every {
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = null,
+                    topicName = "unknown-topic",
+                )
+            } throws
                 TopicConfigurationNotFoundException()
             val service = KafkaRecordReadAdapter(factory)
 
@@ -157,12 +182,12 @@ class KafkaRecordReadAdapterTest {
             val exception = assertThrows<TopicConfigurationNotFoundException> {
                 service.readTopic(
                     ReadTopicQuery(
-                        "unknown-topic",
-                        false,
-                        0,
-                        10,
-                        0,
-                        null,
+                        topicName = "unknown-topic",
+                        topicAllPartitions = false,
+                        topicPartition = 0,
+                        maxRecords = 10,
+                        fromOffset = 0,
+                        filter = null,
                     ),
                 )
             }
@@ -176,7 +201,12 @@ class KafkaRecordReadAdapterTest {
             // Arrange
             val consumer = mockk<KafkaConsumer<Any?, Any?>>(relaxed = true)
             val factory = mockk<KafkaClientFactory>()
-            every { factory.createKafkaConsumerForTopic(null, "events") } returns consumer
+            every {
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = null,
+                    topicName = "events",
+                )
+            } returns consumer
             val first = TopicPartition("events", 0)
             val second = TopicPartition("events", 1)
             every { consumer.partitionsFor("events") } returns (0..1).map {
@@ -194,7 +224,14 @@ class KafkaRecordReadAdapterTest {
 
             // Act
             val records = service.readTopic(
-                ReadTopicQuery("events", true, 0, 10, 0, null),
+                ReadTopicQuery(
+                    topicName = "events",
+                    topicAllPartitions = true,
+                    topicPartition = 0,
+                    maxRecords = 10,
+                    fromOffset = 0,
+                    filter = null,
+                ),
             )
 
             // Assert
@@ -211,7 +248,12 @@ class KafkaRecordReadAdapterTest {
             // Arrange
             val consumer = mockk<KafkaConsumer<Any?, Any?>>(relaxed = true)
             val factory = mockk<KafkaClientFactory>()
-            every { factory.createKafkaConsumerForTopic(null, "events") } returns consumer
+            every {
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = null,
+                    topicName = "events",
+                )
+            } returns consumer
             val partition = TopicPartition("events", 0)
             every { consumer.beginningOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 0L)
             every { consumer.endOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 1L)
@@ -224,7 +266,14 @@ class KafkaRecordReadAdapterTest {
             // Act
             val exception = assertThrows<RecordReadTimeoutException> {
                 service.readTopic(
-                    ReadTopicQuery("events", false, 0, 10, 0, null),
+                    ReadTopicQuery(
+                        topicName = "events",
+                        topicAllPartitions = false,
+                        topicPartition = 0,
+                        maxRecords = 10,
+                        fromOffset = 0,
+                        filter = null,
+                    ),
                 )
             }
 
@@ -239,7 +288,12 @@ class KafkaRecordReadAdapterTest {
             // Arrange
             val consumer = mockk<KafkaConsumer<Any?, Any?>>(relaxed = true)
             val factory = mockk<KafkaClientFactory>()
-            every { factory.createKafkaConsumerForTopic(null, "events") } returns consumer
+            every {
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = null,
+                    topicName = "events",
+                )
+            } returns consumer
             val partition = TopicPartition("events", 0)
             every { consumer.beginningOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 0L)
             every { consumer.endOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 1L)
@@ -259,7 +313,14 @@ class KafkaRecordReadAdapterTest {
 
             // Act
             val records = service.readTopic(
-                ReadTopicQuery("events", false, 0, 1, 0, null),
+                ReadTopicQuery(
+                    topicName = "events",
+                    topicAllPartitions = false,
+                    topicPartition = 0,
+                    maxRecords = 1,
+                    fromOffset = 0,
+                    filter = null,
+                ),
             )
 
             // Assert
@@ -273,7 +334,12 @@ class KafkaRecordReadAdapterTest {
             // Arrange
             val consumer = mockk<KafkaConsumer<Any?, Any?>>(relaxed = true)
             val factory = mockk<KafkaClientFactory>()
-            every { factory.createKafkaConsumerForTopic(null, "events") } returns consumer
+            every {
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = null,
+                    topicName = "events",
+                )
+            } returns consumer
             val first = TopicPartition("events", 0)
             val second = TopicPartition("events", 1)
             every { consumer.partitionsFor("events") } returns listOf(
@@ -309,7 +375,14 @@ class KafkaRecordReadAdapterTest {
 
             // Act
             val records = service.readTopic(
-                ReadTopicQuery("events", true, 0, 10, 0, null),
+                ReadTopicQuery(
+                    topicName = "events",
+                    topicAllPartitions = true,
+                    topicPartition = 0,
+                    maxRecords = 10,
+                    fromOffset = 0,
+                    filter = null,
+                ),
             )
 
             // Assert
@@ -323,7 +396,12 @@ class KafkaRecordReadAdapterTest {
             // Arrange
             val consumer = mockk<KafkaConsumer<Any?, Any?>>(relaxed = true)
             val factory = mockk<KafkaClientFactory>()
-            every { factory.createKafkaConsumerForTopic(null, "events") } returns consumer
+            every {
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = null,
+                    topicName = "events",
+                )
+            } returns consumer
             val first = TopicPartition("events", 0)
             val second = TopicPartition("events", 1)
             val empty = TopicPartition("events", 2)
@@ -355,7 +433,15 @@ class KafkaRecordReadAdapterTest {
 
             // Act
             val records = service.readTopic(
-                ReadTopicQuery("events", true, 0, 50, 0, null, fromEnd = true),
+                ReadTopicQuery(
+                    topicName = "events",
+                    topicAllPartitions = true,
+                    topicPartition = 0,
+                    maxRecords = 50,
+                    fromOffset = 0,
+                    filter = null,
+                    fromEnd = true,
+                ),
             )
 
             // Assert
@@ -379,16 +465,29 @@ class KafkaRecordReadAdapterTest {
             // Arrange
             val partition = TopicPartition("events", 0)
             val consumer = consumerWithOffsetGaps(
-                mapOf(0 to end),
-                listOf(ConsumerRecord("events", 0, recordOffset, "last", "value")),
-                mapOf(0 to beginning),
+                endOffsets = mapOf(0 to end),
+                records = listOf(ConsumerRecord("events", 0, recordOffset, "last", "value")),
+                beginningOffsets = mapOf(0 to beginning),
             )
             val factory = mockk<KafkaClientFactory>()
-            every { factory.createKafkaConsumerForTopic(null, "events") } returns consumer
+            every {
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = null,
+                    topicName = "events",
+                )
+            } returns consumer
 
             // Act
             val records = KafkaRecordReadAdapter(factory).readTopic(
-                ReadTopicQuery("events", false, 0, 1, 0, null, fromEnd = true),
+                ReadTopicQuery(
+                    topicName = "events",
+                    topicAllPartitions = false,
+                    topicPartition = 0,
+                    maxRecords = 1,
+                    fromOffset = 0,
+                    filter = null,
+                    fromEnd = true,
+                ),
             )
 
             // Assert
@@ -409,19 +508,28 @@ class KafkaRecordReadAdapterTest {
                 ConsumerRecord<Any?, Any?>("events", 0, 199L, "skip", "value"),
                 ConsumerRecord<Any?, Any?>("events", 0, 200L, "match-new", "value"),
             )
-            val consumer = consumerWithOffsetGaps(mapOf(0 to 200L), consumerRecords, batchSize = 2)
+            val consumer = consumerWithOffsetGaps(
+                endOffsets = mapOf(0 to 200L),
+                records = consumerRecords,
+                batchSize = 2,
+            )
             val factory = mockk<KafkaClientFactory>()
-            every { factory.createKafkaConsumerForTopic(null, "events") } returns consumer
+            every {
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = null,
+                    topicName = "events",
+                )
+            } returns consumer
 
             // Act
             val records = KafkaRecordReadAdapter(factory).readTopic(
                 ReadTopicQuery(
-                    "events",
-                    false,
-                    0,
-                    3,
-                    0,
-                    RecordFilter("match"),
+                    topicName = "events",
+                    topicAllPartitions = false,
+                    topicPartition = 0,
+                    maxRecords = 3,
+                    fromOffset = 0,
+                    filter = RecordFilter("match"),
                     fromEnd = true,
                 ),
             )
@@ -443,16 +551,29 @@ class KafkaRecordReadAdapterTest {
                 ConsumerRecord<Any?, Any?>("events", 1, 18L, "second-new", "value"),
             )
             val consumer = consumerWithOffsetGaps(
-                mapOf(0 to 1000L, 1 to 20L),
-                consumerRecords,
-                mapOf(0 to 900L, 1 to 10L),
+                endOffsets = mapOf(0 to 1000L, 1 to 20L),
+                records = consumerRecords,
+                beginningOffsets = mapOf(0 to 900L, 1 to 10L),
             )
             val factory = mockk<KafkaClientFactory>()
-            every { factory.createKafkaConsumerForTopic(null, "events") } returns consumer
+            every {
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = null,
+                    topicName = "events",
+                )
+            } returns consumer
 
             // Act
             val records = KafkaRecordReadAdapter(factory).readTopic(
-                ReadTopicQuery("events", true, 0, 4, 0, null, fromEnd = true),
+                ReadTopicQuery(
+                    topicName = "events",
+                    topicAllPartitions = true,
+                    topicPartition = 0,
+                    maxRecords = 4,
+                    fromOffset = 0,
+                    filter = null,
+                    fromEnd = true,
+                ),
             )
 
             // Assert
@@ -470,19 +591,32 @@ class KafkaRecordReadAdapterTest {
             // Arrange
             val partition = TopicPartition("events", 0)
             val consumer = consumerWithOffsetGaps(
-                mapOf(0 to 100L),
-                listOf(
+                endOffsets = mapOf(0 to 100L),
+                records = listOf(
                     ConsumerRecord("events", 0, 91L, "old", "value"),
                     ConsumerRecord("events", 0, 98L, "new", "value"),
                 ),
-                mapOf(0 to 90L),
+                beginningOffsets = mapOf(0 to 90L),
             )
             val factory = mockk<KafkaClientFactory>()
-            every { factory.createKafkaConsumerForTopic(null, "events") } returns consumer
+            every {
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = null,
+                    topicName = "events",
+                )
+            } returns consumer
 
             // Act
             val records = KafkaRecordReadAdapter(factory).readTopic(
-                ReadTopicQuery("events", false, 0, 4, 0, null, fromEnd = true),
+                ReadTopicQuery(
+                    topicName = "events",
+                    topicAllPartitions = false,
+                    topicPartition = 0,
+                    maxRecords = 4,
+                    fromOffset = 0,
+                    filter = null,
+                    fromEnd = true,
+                ),
             )
 
             // Assert
@@ -496,21 +630,26 @@ class KafkaRecordReadAdapterTest {
             // Arrange
             val partition = TopicPartition("events", 0)
             val consumer = consumerWithOffsetGaps(
-                mapOf(0 to 10L),
-                listOf(ConsumerRecord("events", 0, 1L, "skip", "value")),
+                endOffsets = mapOf(0 to 10L),
+                records = listOf(ConsumerRecord("events", 0, 1L, "skip", "value")),
             )
             val factory = mockk<KafkaClientFactory>()
-            every { factory.createKafkaConsumerForTopic(null, "events") } returns consumer
+            every {
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = null,
+                    topicName = "events",
+                )
+            } returns consumer
 
             // Act
             val records = KafkaRecordReadAdapter(factory).readTopic(
                 ReadTopicQuery(
-                    "events",
-                    false,
-                    0,
-                    1,
-                    0,
-                    RecordFilter("missing"),
+                    topicName = "events",
+                    topicAllPartitions = false,
+                    topicPartition = 0,
+                    maxRecords = 1,
+                    fromOffset = 0,
+                    filter = RecordFilter("missing"),
                     fromEnd = true,
                 ),
             )
@@ -526,7 +665,12 @@ class KafkaRecordReadAdapterTest {
             // Arrange
             val consumer = mockk<KafkaConsumer<Any?, Any?>>(relaxed = true)
             val factory = mockk<KafkaClientFactory>()
-            every { factory.createKafkaConsumerForTopic(null, "events") } returns consumer
+            every {
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = null,
+                    topicName = "events",
+                )
+            } returns consumer
             val partition = TopicPartition("events", 0)
             every { consumer.beginningOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 0L)
             every { consumer.endOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 100L)
@@ -538,7 +682,15 @@ class KafkaRecordReadAdapterTest {
             // Act
             val exception = assertThrows<RecordReadTimeoutException> {
                 KafkaRecordReadAdapter(factory).readTopic(
-                    ReadTopicQuery("events", false, 0, 1, 0, null, fromEnd = true),
+                    ReadTopicQuery(
+                        topicName = "events",
+                        topicAllPartitions = false,
+                        topicPartition = 0,
+                        maxRecords = 1,
+                        fromOffset = 0,
+                        filter = null,
+                        fromEnd = true,
+                    ),
                 )
             }
 
@@ -561,7 +713,12 @@ class KafkaRecordReadAdapterTest {
             // Arrange
             val consumer = mockk<KafkaConsumer<Any?, Any?>>(relaxed = true)
             val factory = mockk<KafkaClientFactory>()
-            every { factory.createKafkaConsumerForTopic(null, "events") } returns consumer
+            every {
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = null,
+                    topicName = "events",
+                )
+            } returns consumer
             val partition = TopicPartition("events", 0)
             every { consumer.beginningOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 50L)
             every { consumer.endOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 100L)
@@ -571,7 +728,14 @@ class KafkaRecordReadAdapterTest {
 
             // Act
             val records = service.readTopic(
-                ReadTopicQuery("events", false, 0, 10, fromOffset, null),
+                ReadTopicQuery(
+                    topicName = "events",
+                    topicAllPartitions = false,
+                    topicPartition = 0,
+                    maxRecords = 10,
+                    fromOffset = fromOffset,
+                    filter = null,
+                ),
             )
 
             // Assert
@@ -586,7 +750,12 @@ class KafkaRecordReadAdapterTest {
             // Arrange
             val consumer = mockk<KafkaConsumer<Any?, Any?>>(relaxed = true)
             val factory = mockk<KafkaClientFactory>()
-            every { factory.createKafkaConsumerForTopic(null, "events") } returns consumer
+            every {
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = null,
+                    topicName = "events",
+                )
+            } returns consumer
             val partition = TopicPartition("events", 0)
             every { consumer.beginningOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 0L)
             every { consumer.endOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 1L)
@@ -613,7 +782,14 @@ class KafkaRecordReadAdapterTest {
 
             // Act
             val records = service.readTopic(
-                ReadTopicQuery("events", false, 0, 10, 0, null),
+                ReadTopicQuery(
+                    topicName = "events",
+                    topicAllPartitions = false,
+                    topicPartition = 0,
+                    maxRecords = 10,
+                    fromOffset = 0,
+                    filter = null,
+                ),
             )
 
             // Assert
@@ -627,7 +803,12 @@ class KafkaRecordReadAdapterTest {
             // Arrange
             val consumer = mockk<KafkaConsumer<Any?, Any?>>(relaxed = true)
             val factory = mockk<KafkaClientFactory>()
-            every { factory.createKafkaConsumerForTopic(null, "events") } returns consumer
+            every {
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = null,
+                    topicName = "events",
+                )
+            } returns consumer
             val partition = TopicPartition("events", 2)
             every { consumer.beginningOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 10L)
             every { consumer.endOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 12L)
@@ -637,7 +818,15 @@ class KafkaRecordReadAdapterTest {
 
             // Act
             service.readTopic(
-                ReadTopicQuery("events", false, 2, 50, 0, null, fromEnd = true),
+                ReadTopicQuery(
+                    topicName = "events",
+                    topicAllPartitions = false,
+                    topicPartition = 2,
+                    maxRecords = 50,
+                    fromOffset = 0,
+                    filter = null,
+                    fromEnd = true,
+                ),
             )
 
             // Assert
@@ -652,7 +841,10 @@ class KafkaRecordReadAdapterTest {
             val records = sampleRecords
 
             // Act
-            val filtered = filterRecords(null, records)
+            val filtered = filterRecords(
+                filter = null,
+                records = records,
+            )
 
             // Assert
             assertEquals(records, filtered)
@@ -664,7 +856,10 @@ class KafkaRecordReadAdapterTest {
             val records = sampleRecords
 
             // Act
-            val filtered = filterRecords(RecordFilter("  "), records)
+            val filtered = filterRecords(
+                filter = RecordFilter("  "),
+                records = records,
+            )
 
             // Assert
             assertEquals(records, filtered)
@@ -676,7 +871,10 @@ class KafkaRecordReadAdapterTest {
             val records = sampleRecords
 
             // Act
-            val filtered = filterRecords(null, records)
+            val filtered = filterRecords(
+                filter = null,
+                records = records,
+            )
 
             // Assert
             assertEquals(records, filtered)
@@ -692,7 +890,10 @@ class KafkaRecordReadAdapterTest {
             val records = sampleRecords
 
             // Act
-            val filtered = filterRecords(RecordFilter("KeY 123"), records)
+            val filtered = filterRecords(
+                filter = RecordFilter("KeY 123"),
+                records = records,
+            )
 
             // Assert
             assertEquals(listOf("key123", "key1234"), filtered.map { it.key })
@@ -704,7 +905,10 @@ class KafkaRecordReadAdapterTest {
             val records = sampleRecords
 
             // Act
-            val filtered = filterRecords(RecordFilter("needle"), records)
+            val filtered = filterRecords(
+                filter = RecordFilter("needle"),
+                records = records,
+            )
 
             // Assert
             assertEquals(listOf("value needle"), filtered.map { it.value })
@@ -716,7 +920,10 @@ class KafkaRecordReadAdapterTest {
             val records = listOf(sampleRecords[1])
 
             // Act
-            val filtered = filterRecords(RecordFilter("needle"), records)
+            val filtered = filterRecords(
+                filter = RecordFilter("needle"),
+                records = records,
+            )
 
             // Assert
             assertTrue(filtered.isEmpty())
@@ -778,11 +985,46 @@ class KafkaRecordReadAdapterTest {
         }
 
         val sampleRecords = listOf(
-            KafkaRecord(0, "", "", emptyList(), 123, 123),
-            KafkaRecord(0, null, null, emptyList(), 123, 124),
-            KafkaRecord(0, "key123", "value123", emptyList(), 123, 125),
-            KafkaRecord(0, "key1234", "value needle", emptyList(), 123, 126),
-            KafkaRecord(0, "key9876", "value9876", emptyList(), 123, 127),
+            KafkaRecord(
+                partition = 0,
+                key = "",
+                value = "",
+                headers = emptyList(),
+                timestamp = 123,
+                offset = 123,
+            ),
+            KafkaRecord(
+                partition = 0,
+                key = null,
+                value = null,
+                headers = emptyList(),
+                timestamp = 123,
+                offset = 124,
+            ),
+            KafkaRecord(
+                partition = 0,
+                key = "key123",
+                value = "value123",
+                headers = emptyList(),
+                timestamp = 123,
+                offset = 125,
+            ),
+            KafkaRecord(
+                partition = 0,
+                key = "key1234",
+                value = "value needle",
+                headers = emptyList(),
+                timestamp = 123,
+                offset = 126,
+            ),
+            KafkaRecord(
+                partition = 0,
+                key = "key9876",
+                value = "value9876",
+                headers = emptyList(),
+                timestamp = 123,
+                offset = 127,
+            ),
         )
     }
 }

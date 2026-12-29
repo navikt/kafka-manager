@@ -35,7 +35,10 @@ class KafkaTopicOperationsService(
      * @return consumerens posisjon etter at den er flyttet til slutten av partisjonen.
      */
     fun getLastRecordOffset(topicName: String, partition: Int): Long =
-        kafkaTopicOperationsPort.getLastRecordOffset(topicName, partition)
+        kafkaTopicOperationsPort.getLastRecordOffset(
+            topicName = topicName,
+            partition = partition,
+        )
 
     /**
      * Henter endeforskyvningene for alle partisjonene i et Kafka-topic.
@@ -63,6 +66,10 @@ class KafkaTopicOperationsService(
     ) {
         if (beforeOffset < 0) throw NegativeRecordDeletionOffsetException()
         kafkaTopicConfiguration.validateKafkaAdminTopic(topicName)
-        kafkaTopicOperationsPort.deleteRecords(topicName, partition, beforeOffset)
+        kafkaTopicOperationsPort.deleteRecords(
+            topicName = topicName,
+            partition = partition,
+            beforeOffset = beforeOffset,
+        )
     }
 }
