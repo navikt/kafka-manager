@@ -52,6 +52,7 @@ dependencies {
     implementation("com.github.ben-manes.caffeine:caffeine")
 
     // Kafka and Avro
+    implementation("org.apache.kafka:kafka-clients:4.4.0")
     implementation("org.apache.avro:avro:1.12.2")
     implementation("io.confluent:kafka-avro-serializer:8.4.0")
 
@@ -60,13 +61,6 @@ dependencies {
     implementation("no.nav.common:log:$commonVersion") {
         exclude(group = "com.papertrailapp", module = "logback-syslog4j")
         exclude(group = "io.prometheus", module = "simpleclient_logback")
-    }
-    implementation("no.nav.common:kafka:$commonVersion") {
-        exclude(group = "no.nav.common", module = "job")
-        exclude(group = "no.nav.common", module = "json")
-        exclude(group = "net.javacrumbs.shedlock", module = "shedlock-core")
-        exclude(group = "com.github.erosb", module = "everit-json-schema")
-        exclude(group = "org.json", module = "json")
     }
     implementation("no.nav.common:util:$commonVersion")
     implementation("no.nav.common:rest:$commonVersion") {

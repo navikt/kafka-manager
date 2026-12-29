@@ -8,7 +8,11 @@ import no.nav.kafkamanager.config.EnvironmentProperties
 import no.nav.kafkamanager.domain.DeserializerType
 import no.nav.kafkamanager.domain.TopicConfig
 import no.nav.kafkamanager.domain.TopicLocation
+import org.apache.kafka.clients.CommonClientConfigs
 import org.apache.kafka.clients.consumer.ConsumerConfig
+import org.apache.kafka.common.config.SaslConfigs
+import org.apache.kafka.common.config.types.Password
+import org.apache.kafka.common.security.JaasContext
 import org.apache.kafka.common.serialization.StringDeserializer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -18,6 +22,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.core.env.StandardEnvironment
 import org.springframework.mock.env.MockEnvironment
 import java.util.Properties
@@ -27,6 +33,37 @@ class KafkaClientFactoryTest {
     /** Tester opprettelse av consumer-klienter for konfigurerte Kafka-topics. */
     @Nested
     inner class ConsumerCreation {
+        @Test
+        fun `Beholder on-prem-innstillinger og leser legitimasjon med spesialtegn`() {
+            // Arrange
+            val factory = KafkaPropertiesFactory(MockEnvironment())
+            val credentials = Credentials("test-user", "test\\\"value")
+
+            // Act
+            val properties = factory.createOnPremConsumerProperties(
+                kafkaBrokerUrl = "localhost:9092",
+                credentials = credentials,
+                schemaRegistryUrl = null,
+                keyDeserializerType = DeserializerType.STRING,
+                valueDeserializerType = DeserializerType.AVRO,
+                isolationLevel = "read_committed",
+            )
+            val jaas = JaasContext.loadClientContext(
+                mapOf(SaslConfigs.SASL_JAAS_CONFIG to Password(properties.getProperty(SaslConfigs.SASL_JAAS_CONFIG))),
+            )
+
+            // Assert
+            assertEquals("SASL_SSL", properties[CommonClientConfigs.SECURITY_PROTOCOL_CONFIG])
+            assertEquals("PLAIN", properties[SaslConfigs.SASL_MECHANISM])
+            assertEquals("earliest", properties[ConsumerConfig.AUTO_OFFSET_RESET_CONFIG])
+            assertEquals(false, properties[ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG])
+            assertEquals(750_000, properties[ConsumerConfig.MAX_POLL_INTERVAL_MS_CONFIG])
+            assertEquals(750_000, properties[CommonClientConfigs.CONNECTIONS_MAX_IDLE_MS_CONFIG])
+            val options = jaas.configurationEntries().single().options
+            assertEquals(credentials.username, options["username"])
+            assertTrue(credentials.password == options["password"])
+        }
+
         @Test
         fun `Oppretter consumer for et tillatt on-prem Kafka-topic og bruker oppgitt gruppe-ID`() {
             // Arrange
@@ -130,16 +167,31 @@ class KafkaClientFactoryTest {
     /** Tester opprettelse og tilgangskontroll for administrasjonsklienter. */
     @Nested
     inner class AdminClientCreation {
+        private fun aivenEnvironment() = MockEnvironment()
+            .withProperty("KAFKA_BROKERS", "localhost:9092")
+            .withProperty("KAFKA_KEYSTORE_PATH", "/test/client.keystore.p12")
+            .withProperty("KAFKA_TRUSTSTORE_PATH", "/test/client.truststore.jks")
+            .withProperty("KAFKA_CREDSTORE_PASSWORD", "test-only")
+
+        @ParameterizedTest
+        @ValueSource(strings = ["KAFKA_BROKERS", "KAFKA_KEYSTORE_PATH", "KAFKA_TRUSTSTORE_PATH", "KAFKA_CREDSTORE_PASSWORD"])
+        fun `Avviser tomme Aiven-tilkoblingsinnstillinger`(propertyName: String) {
+            // Arrange
+            val factory = KafkaPropertiesFactory(aivenEnvironment().withProperty(propertyName, ""))
+
+            // Act
+            val exception = assertThrows<IllegalStateException> {
+                factory.createAivenAdminProperties()
+            }
+
+            // Assert
+            assertEquals("$propertyName must not be empty", exception.message)
+        }
+
         @Test
         fun `Bygger Aiven-administrasjonsegenskaper uten deserialisering`() {
             // Arrange
-            val environment = MockEnvironment()
-                .withProperty("KAFKA_BROKERS", "localhost:9092")
-                .withProperty("KAFKA_KEYSTORE_PATH", "/test/client.keystore.p12")
-                .withProperty("KAFKA_TRUSTSTORE_PATH", "/test/client.truststore.jks")
-                .withProperty("KAFKA_CREDSTORE_PASSWORD", "test-only")
-
-            val factory = KafkaPropertiesFactory(environment)
+            val factory = KafkaPropertiesFactory(aivenEnvironment())
 
             val expected = Properties().apply {
                 put("bootstrap.servers", "localhost:9092")
