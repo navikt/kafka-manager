@@ -10,11 +10,9 @@ plugins {
     alias(libs.plugins.dependency.management)
 }
 
-val javaVersion = 25
-val commonVersion = "4.2026.12.28_11.23-2a14232eb63c"
+val javaVersion = libs.versions.java.get().toInt()
 
 group = "no.nav.kafkamanager"
-version = "4.1.2"
 
 kotlin {
     jvmToolchain(javaVersion)
@@ -26,13 +24,12 @@ kotlin {
 
 dependencyManagement {
     dependencies {
-        dependency("org.apache.commons:commons-compress:1.28.0")
-        dependency("org.xerial.snappy:snappy-java:1.1.10.13")
-        dependency("at.yawk.lz4:lz4-java:1.16.0")
-        dependency("com.google.guava:guava:33.8.0-jre")
-        dependency("ch.qos.logback:logback-classic:1.6.10")
-        dependency("ch.qos.logback:logback-core:1.6.10")
-        dependency("com.google.re2j:re2j:1.8")
+        dependency("org.xerial.snappy:snappy-java:${libs.versions.snappy.java.get()}")
+        dependency("at.yawk.lz4:lz4-java:${libs.versions.lz4.java.get()}")
+        dependency("com.google.guava:guava:${libs.versions.guava.get()}")
+        dependency("ch.qos.logback:logback-classic:${libs.versions.logback.get()}")
+        dependency("ch.qos.logback:logback-core:${libs.versions.logback.get()}")
+        dependency("com.google.re2j:re2j:${libs.versions.re2j.get()}")
     }
 }
 
@@ -52,18 +49,18 @@ dependencies {
     implementation("com.github.ben-manes.caffeine:caffeine")
 
     // Kafka and Avro
-    implementation("org.apache.kafka:kafka-clients:4.4.0")
-    implementation("org.apache.avro:avro:1.12.2")
-    implementation("io.confluent:kafka-avro-serializer:8.4.0")
+    implementation(libs.kafka.clients)
+    implementation(libs.avro)
+    implementation(libs.confluent.avro.serializer)
 
     // Nav Common
     // Ekskluderer transitive avhengigheter til funksjonalitet appen ikke bruker.
-    implementation("no.nav.common:log:$commonVersion") {
+    implementation(libs.nav.common.log) {
         exclude(group = "com.papertrailapp", module = "logback-syslog4j")
         exclude(group = "io.prometheus", module = "simpleclient_logback")
     }
-    implementation("no.nav.common:util:$commonVersion")
-    implementation("no.nav.common:rest:$commonVersion") {
+    implementation(libs.nav.common.util)
+    implementation(libs.nav.common.rest) {
         exclude(group = "com.squareup.okhttp3")
         exclude(group = "no.nav.common", module = "json")
         exclude(group = "com.papertrailapp", module = "logback-syslog4j")
@@ -75,7 +72,7 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-restclient-test")
     testImplementation("org.springframework.boot:spring-boot-resttestclient")
     testImplementation("org.springframework.boot:spring-boot-webmvc-test")
-    testImplementation("com.ninja-squad:springmockk:5.0.1")
+    testImplementation(libs.springmockk)
     testImplementation(libs.archunit)
 }
 

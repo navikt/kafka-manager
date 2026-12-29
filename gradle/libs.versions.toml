@@ -1,16 +1,48 @@
 [versions]
+# Applikasjon og bygg
+java = "25"
+kotlin = "2.5.0"
 spring-boot = "4.2.1"
 dependency-management = "1.1.7"
-kotlin = "2.5.0"
 node = "7.1.0"
+
+# Kafka og Avro
+kafka-clients = "4.4.0"
+avro = "1.12.2"
+confluent = "8.4.0"
+
+# Nav Common
+nav-common = "4.2026.12.28_11.23-2a14232eb63c"
+
+# Overstyrte transitive versjoner
+guava = "33.8.0-jre"
+logback = "1.6.10"
+lz4-java = "1.16.0"
+re2j = "1.8"
+snappy-java = "1.1.10.13"
+
+# Test
 archunit = "1.5.1"
+springmockk = "5.0.1"
 
 [libraries]
+# Kafka og Avro
+kafka-clients = { module = "org.apache.kafka:kafka-clients", version.ref = "kafka-clients" }
+avro = { module = "org.apache.avro:avro", version.ref = "avro" }
+confluent-avro-serializer = { module = "io.confluent:kafka-avro-serializer", version.ref = "confluent" }
+
+# Nav Common
+nav-common-log = { module = "no.nav.common:log", version.ref = "nav-common" }
+nav-common-rest = { module = "no.nav.common:rest", version.ref = "nav-common" }
+nav-common-util = { module = "no.nav.common:util", version.ref = "nav-common" }
+
+# Test
 archunit = { module = "com.tngtech.archunit:archunit", version.ref = "archunit" }
+springmockk = { module = "com.ninja-squad:springmockk", version.ref = "springmockk" }
 
 [plugins]
-spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
-dependency-management = { id = "io.spring.dependency-management", version.ref = "dependency-management" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-spring = { id = "org.jetbrains.kotlin.plugin.spring", version.ref = "kotlin" }
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
+dependency-management = { id = "io.spring.dependency-management", version.ref = "dependency-management" }
 node = { id = "com.github.node-gradle.node", version.ref = "node" }
