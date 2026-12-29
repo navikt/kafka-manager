@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import {BodyShort, Button, Label, TextField, ToggleGroup, VStack} from '@navikt/ds-react'
+import {BodyShort, Button, Label, TextField, ToggleGroup} from '@navikt/ds-react'
 
 export interface ReadFromTopicFormValues {
     partitionMode: 'all' | 'specific'
@@ -36,7 +36,7 @@ export const ReadFromTopicForm = (props: ReadFromTopicFormProps) => {
 
     return (
         <>
-            <BodyShort spacing>
+            <BodyShort>
                 Leser meldinger fra en topic+partisjon. Trykk på en av meldingene for å se mer detaljert informasjon
             </BodyShort>
             <div className="toggle-group-container">
@@ -91,16 +91,14 @@ export const ReadFromTopicForm = (props: ReadFromTopicFormProps) => {
                 onChange={e => setMaxRecordsField(e.target.value)}
             />
 
-            <VStack gap="space-12">
-                <TextField
-                    label="Key/value filter (tip: max=1 can be used to reduce waiting)"
-                    value={keyValueFilterField}
-                    onChange={e => setKeyValueFilterField(e.target.value)}
-                />
-                <Button onClick={handleSubmit} variant="tertiary" disabled={!props.selectedTopic}>
-                    Fetch
-                </Button>
-            </VStack>
+            <TextField
+                label="Key/value filter (tip: max=1 can be used to reduce waiting)"
+                value={keyValueFilterField}
+                onChange={e => setKeyValueFilterField(e.target.value)}
+            />
+            <Button onClick={handleSubmit} variant="tertiary" disabled={!props.selectedTopic}>
+                Fetch
+            </Button>
         </>
     )
 }

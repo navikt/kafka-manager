@@ -52,7 +52,7 @@ export const DeleteRecordsCard = (props: { selectedTopic: string | null; support
 	}
 
 	return (
-		<Card title="Delete records from topic" innholdClassName="delete-records-card card__content">
+		<Card title="Delete records from topic" innholdClassName="card__content">
 			<LocalAlert status={'warning'}>
 				<LocalAlert.Header>
 					<LocalAlert.Title>
@@ -93,7 +93,6 @@ export const DeleteRecordsCard = (props: { selectedTopic: string | null; support
 				variant="danger"
 				loading={isLoading}
 				disabled={!props.selectedTopic || !props.supportsRecordDeletion || isLoading}
-				style={{ marginTop: '1rem' }}
 			>
 				Delete records
 			</Button>

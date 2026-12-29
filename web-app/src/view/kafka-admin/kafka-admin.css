@@ -28,7 +28,6 @@
   background-color: var(--ax-bg-info-soft);
   border-left: 3px solid var(--ax-border-info);
   border-radius: 4px;
-  margin-bottom: 1rem;
 }
 
 .no-topic-selected-indicator {
@@ -36,7 +35,6 @@
   background-color: var(--ax-bg-warning-soft);
   border-left: 3px solid var(--ax-border-warning);
   border-radius: 4px;
-  margin-bottom: 1rem;
 }
 
 /* Toggle Group Layout */
@@ -44,8 +42,6 @@
   display: flex;
   gap: 2rem;
   align-items: flex-start;
-  margin-bottom: 1.5rem;
-  margin-top: 1rem;
   flex-wrap: wrap;
 }
 
@@ -104,10 +100,6 @@
 .tabell td {
   font-family: monospace;
   font-size: 1rem;
-}
-.delete-records-card {
-  display: flex;
-  gap: 1rem;
 }
 
 @media (max-width: 1200px) {

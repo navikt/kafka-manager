@@ -3,7 +3,7 @@ import {useQuery} from '@tanstack/react-query'
 import {ExclamationmarkTriangleIcon} from '@navikt/aksel-icons'
 import {errorToast, warningToast} from '../../utils/toast-utils'
 import {Card} from '../../component/card/card'
-import {BodyShort, Button, Table, VStack} from '@navikt/ds-react'
+import {BodyShort, Button, Table} from '@navikt/ds-react'
 import {getConsumerOffsets, GetConsumerOffsetsRequest, getLastRecordOffsets} from '../../api'
 import {SelectedTopic} from './SelectedTopic'
 import {findLaggingPartitions} from './consumer-offsets'
@@ -94,26 +94,24 @@ export const ConsumerOffsetsCard = (props: ConsumerGroupCardProps) => {
 
     return (
         <Card title="Get consumer offsets" className="consumer-offset-card" innholdClassName="card__content">
-            <BodyShort spacing>
+            <BodyShort>
                 Henter siste commitet offset for alle partisjoner tilhørende en consumer gruppe for en gitt topic
             </BodyShort>
             <SelectedTopic selectedTopic={props.selectedTopic}/>
-            <VStack gap="space-12">
-                <ConsumerGroupField
-                    groupId={groupIdField}
-                    onGroupIdChange={handleGroupIdChange}
-                    consumerGroups={props.consumerGroups}
-                    consumerGroupsLoading={props.consumerGroupsLoading}
-                    supportsConsumerGroupLookup={props.supportsConsumerGroupLookup}
-                />
-                <Button
-                    onClick={handleHentConsumerOffsets}
-                    variant="tertiary"
-                    disabled={!props.selectedTopic || groupIdField.trim().length === 0}
-                >
-                    Fetch
-                </Button>
-            </VStack>
+            <ConsumerGroupField
+                groupId={groupIdField}
+                onGroupIdChange={handleGroupIdChange}
+                consumerGroups={props.consumerGroups}
+                consumerGroupsLoading={props.consumerGroupsLoading}
+                supportsConsumerGroupLookup={props.supportsConsumerGroupLookup}
+            />
+            <Button
+                onClick={handleHentConsumerOffsets}
+                variant="tertiary"
+                disabled={!props.selectedTopic || groupIdField.trim().length === 0}
+            >
+                Fetch
+            </Button>
             {topicPartitionOffsets.length > 0 && (
                 <Table size="small" className="kafka-admin__offset-table">
                     <Table.Header>
