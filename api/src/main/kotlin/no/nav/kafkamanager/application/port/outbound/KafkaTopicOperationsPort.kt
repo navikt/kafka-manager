@@ -1,6 +1,6 @@
 package no.nav.kafkamanager.application.port.outbound
 
-import no.nav.kafkamanager.application.model.PartitionOffset
+import no.nav.kafkamanager.domain.PartitionOffset
 
 interface KafkaTopicOperationsPort {
     fun getLastRecordOffset(

@@ -67,6 +67,7 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-resttestclient")
     testImplementation("org.springframework.boot:spring-boot-webmvc-test")
     testImplementation("com.ninja-squad:springmockk:5.0.1")
+    testImplementation(libs.archunit)
 }
 
 tasks.named<Test>("test") {

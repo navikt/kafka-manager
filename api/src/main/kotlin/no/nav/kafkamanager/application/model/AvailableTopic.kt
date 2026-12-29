@@ -1,4 +1,4 @@
-package no.nav.kafkamanager.domain
+package no.nav.kafkamanager.application.model
 
 /**
  * Konfigurert Kafka-topic med avledet støtte for administrasjonsoperasjoner.

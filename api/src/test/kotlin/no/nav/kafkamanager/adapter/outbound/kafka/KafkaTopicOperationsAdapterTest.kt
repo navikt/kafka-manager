@@ -7,7 +7,7 @@ import io.mockk.verify
 import no.nav.kafkamanager.application.error.KafkaAdminOperationNotSupportedException
 import no.nav.kafkamanager.application.error.KafkaRecordDeletionException
 import no.nav.kafkamanager.application.error.TopicConfigurationNotFoundException
-import no.nav.kafkamanager.application.model.PartitionOffset
+import no.nav.kafkamanager.domain.PartitionOffset
 import org.apache.kafka.clients.admin.AdminClient
 import org.apache.kafka.clients.admin.DeleteRecordsResult
 import org.apache.kafka.clients.admin.RecordsToDelete

@@ -1,10 +1,10 @@
 package no.nav.kafkamanager.adapter.inbound.web
 
-import no.nav.kafkamanager.application.model.PartitionOffset
+import no.nav.kafkamanager.application.model.AvailableTopic
 import no.nav.kafkamanager.domain.ConsumerOffset
-import no.nav.kafkamanager.domain.AvailableTopic
 import no.nav.kafkamanager.domain.KafkaRecord
 import no.nav.kafkamanager.domain.KafkaRecordHeader
+import no.nav.kafkamanager.domain.PartitionOffset
 
 /**
  * Konfigurert Kafka-topic og støtte for sletting av poster.

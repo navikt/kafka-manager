@@ -3,9 +3,9 @@ package no.nav.kafkamanager.application.service
 import no.nav.kafkamanager.application.ApplicationService
 import no.nav.kafkamanager.application.error.InvalidRecordLimitException
 import no.nav.kafkamanager.application.model.ReadTopicQuery
+import no.nav.kafkamanager.application.policy.MAX_KAFKA_RECORDS
 import no.nav.kafkamanager.application.port.outbound.KafkaRecordReadPort
 import no.nav.kafkamanager.domain.KafkaRecord
-import no.nav.kafkamanager.domain.KafkaRecordLimits
 
 /**
  * Validerer leseforespørsler og delegerer lesing av poster til outbound-porten.
@@ -24,7 +24,7 @@ class KafkaRecordReaderService(
      * @throws InvalidRecordLimitException hvis `maxRecords` er utenfor tillatt intervall.
      */
     fun readTopic(query: ReadTopicQuery): List<KafkaRecord> {
-        if (query.maxRecords !in 0..KafkaRecordLimits.MAX_KAFKA_RECORDS) {
+        if (query.maxRecords !in 0..MAX_KAFKA_RECORDS) {
             throw InvalidRecordLimitException()
         }
         return kafkaRecordReadPort.readTopic(query)

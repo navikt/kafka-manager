@@ -4,12 +4,12 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import no.nav.kafkamanager.application.error.KafkaAdminOperationNotSupportedException
+import no.nav.kafkamanager.application.error.NegativeConsumerOffsetException
 import no.nav.kafkamanager.application.error.TopicConfigurationNotFoundException
 import no.nav.kafkamanager.application.port.outbound.ConsumerGroupPort
 import no.nav.kafkamanager.application.policy.KafkaTopicConfiguration
 import no.nav.kafkamanager.adapter.outbound.kafka.KafkaClientFactory
 import no.nav.kafkamanager.adapter.outbound.kafka.KafkaConsumerGroupAdapter
-import no.nav.kafkamanager.config.AppConfig
 import no.nav.kafkamanager.domain.ConsumerOffset
 import no.nav.kafkamanager.domain.DeserializerType
 import no.nav.kafkamanager.domain.TopicConfig
@@ -169,8 +169,7 @@ class KafkaConsumerGroupServiceTest {
                 ConcurrentMapCacheManager("consumer-groups"),
             )
             context.beanFactory.registerSingleton("kafkaClientFactory", factory)
-            context.beanFactory.registerSingleton("appConfig", appConfig)
-            context.beanFactory.registerSingleton("kafkaTopicConfiguration", KafkaTopicConfiguration(appConfig))
+            context.beanFactory.registerSingleton("kafkaTopicConfiguration", KafkaTopicConfiguration(configuredTopics))
             context.register(
                 KafkaConsumerGroupAdapter::class.java,
                 KafkaConsumerGroupService::class.java,
@@ -237,8 +236,7 @@ class KafkaConsumerGroupServiceTest {
                 ConcurrentMapCacheManager("consumer-groups"),
             )
             context.beanFactory.registerSingleton("kafkaClientFactory", factory)
-            context.beanFactory.registerSingleton("appConfig", appConfig)
-            context.beanFactory.registerSingleton("kafkaTopicConfiguration", KafkaTopicConfiguration(appConfig))
+            context.beanFactory.registerSingleton("kafkaTopicConfiguration", KafkaTopicConfiguration(configuredTopics))
             context.register(
                 KafkaConsumerGroupAdapter::class.java,
                 KafkaConsumerGroupService::class.java,
@@ -328,6 +326,40 @@ class KafkaConsumerGroupServiceTest {
             verify { consumer.commitSync() }
             verify { consumer.close() }
         }
+
+        @Test
+        fun `Avviser negativ offset før porten kalles`() {
+            // Arrange
+            val consumerGroupPort = mockk<ConsumerGroupPort>()
+            val service = KafkaConsumerGroupService(
+                kafkaTopicConfiguration = KafkaTopicConfiguration(configuredTopics),
+                consumerGroupPort = consumerGroupPort,
+            )
+
+            // Act
+            assertThrows<NegativeConsumerOffsetException> {
+                service.setConsumerOffset("group-a", "events", 3, -1)
+            }
+
+            // Assert
+            verify(exactly = 0) { consumerGroupPort.setConsumerOffset(any(), any(), any(), any()) }
+        }
+
+        @Test
+        fun `Godtar 0 som offset`() {
+            // Arrange
+            val consumerGroupPort = mockk<ConsumerGroupPort>(relaxed = true)
+            val service = KafkaConsumerGroupService(
+                kafkaTopicConfiguration = KafkaTopicConfiguration(configuredTopics),
+                consumerGroupPort = consumerGroupPort,
+            )
+
+            // Act
+            service.setConsumerOffset("group-a", "events", 3, 0)
+
+            // Assert
+            verify(exactly = 1) { consumerGroupPort.setConsumerOffset("group-a", "events", 3, 0) }
+        }
     }
 
     @Nested
@@ -336,7 +368,7 @@ class KafkaConsumerGroupServiceTest {
         fun `Propagerer oppslagsfeil fra consumer-group-porten uendret`() {
             // Arrange
             val consumerGroupPort = mockk<ConsumerGroupPort>()
-            val kafkaTopicConfiguration = KafkaTopicConfiguration(appConfig)
+            val kafkaTopicConfiguration = KafkaTopicConfiguration(configuredTopics)
             val service = KafkaConsumerGroupService(
                 kafkaTopicConfiguration = kafkaTopicConfiguration,
                 consumerGroupPort = consumerGroupPort,
@@ -365,7 +397,7 @@ class KafkaConsumerGroupServiceTest {
         fun `Propagerer oppdateringsfeil fra consumer-group-porten uendret`() {
             // Arrange
             val consumerGroupPort = mockk<ConsumerGroupPort>()
-            val kafkaTopicConfiguration = KafkaTopicConfiguration(appConfig)
+            val kafkaTopicConfiguration = KafkaTopicConfiguration(configuredTopics)
             val service = KafkaConsumerGroupService(
                 kafkaTopicConfiguration = kafkaTopicConfiguration,
                 consumerGroupPort = consumerGroupPort,
@@ -398,18 +430,16 @@ class KafkaConsumerGroupServiceTest {
     private fun service(factory: KafkaClientFactory): KafkaConsumerGroupService {
         val consumerGroupPort = KafkaConsumerGroupAdapter(factory)
         return KafkaConsumerGroupService(
-            kafkaTopicConfiguration = KafkaTopicConfiguration(appConfig),
+            kafkaTopicConfiguration = KafkaTopicConfiguration(configuredTopics),
             consumerGroupPort = consumerGroupPort,
         )
     }
 
     private companion object {
-        val appConfig = AppConfig(
-            topics = listOf(
-                topicConfig("events", TopicLocation.AIVEN),
-                topicConfig("another-topic", TopicLocation.AIVEN),
-                topicConfig("on-prem-topic", TopicLocation.ON_PREM),
-            ),
+        val configuredTopics = listOf(
+            topicConfig("events", TopicLocation.AIVEN),
+            topicConfig("another-topic", TopicLocation.AIVEN),
+            topicConfig("on-prem-topic", TopicLocation.ON_PREM),
         )
 
         fun topicConfig(

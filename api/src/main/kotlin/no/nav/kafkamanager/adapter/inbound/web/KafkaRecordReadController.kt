@@ -24,7 +24,7 @@ class KafkaRecordReadController(
      *
      * @param request Kafka-topic, partisjonsvalg, startforskyvning, maksimal mengde og filter.
      * @return postene som samsvarer med forespørselen.
-     * @throws InvalidRecordLimitException hvis maksimal mengde er utenfor intervallet 0–100.
+     * @throws InvalidRecordLimitException hvis maksimal mengde er utenfor tillatt intervall.
      */
     @PostMapping("/read-topic")
     fun readTopic(
