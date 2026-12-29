@@ -1,5 +1,10 @@
 package no.nav.kafkamanager.application.service
 
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeSameInstanceAs
+import io.mockk.clearMocks
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -12,61 +17,51 @@ import no.nav.kafkamanager.domain.DeserializerType
 import no.nav.kafkamanager.domain.PartitionOffset
 import no.nav.kafkamanager.domain.TopicConfig
 import no.nav.kafkamanager.domain.TopicLocation
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Nested
-import org.junit.jupiter.api.Test
 
 /** Tester applikasjonstjenesten for Kafka-topic-operasjoner. */
-class KafkaTopicOperationsServiceTest {
-    private val port = mockk<KafkaTopicOperationsPort>(relaxed = true)
-    private val service = KafkaTopicOperationsService(
-        kafkaTopicOperationsPort = port,
-        kafkaTopicConfiguration = kafkaTopicConfiguration,
-    )
+class KafkaTopicOperationsServiceTest :
+    FunSpec({
+        val port = mockk<KafkaTopicOperationsPort>(relaxed = true)
+        val service = KafkaTopicOperationsService(
+            kafkaTopicOperationsPort = port,
+            kafkaTopicConfiguration = kafkaTopicConfiguration,
+        )
 
-    @Nested
-    inner class AvailableTopics {
-        @Test
-        fun `Viser alle konfigurerte Kafka-topics og om sletting støttes`() {
-            // Act
-            val topics = service.getAvailableTopics()
+        beforeEach { clearMocks(port) }
 
-            // Assert
-            assertEquals(
-                listOf(
+        context("Tilgjengelige topics") {
+            test("Viser alle konfigurerte Kafka-topics og om sletting støttes") {
+                // Act
+                val topics = service.getAvailableTopics()
+
+                // Assert
+                topics.map { it.name to it.supportsRecordDeletion } shouldBe listOf(
                     "aiven-topic" to true,
                     "on-prem-topic" to false,
-                ),
-                topics.map { it.name to it.supportsRecordDeletion },
-            )
+                )
+            }
         }
-    }
 
-    @Nested
-    inner class LastRecordOffsets {
-        @Test
-        fun `Returnerer partisjonsoffsetter fra porten`() {
-            // Arrange
-            val offsets = listOf(
-                PartitionOffset(
-                    partition = 1,
-                    offset = 20,
-                ),
-                PartitionOffset(
-                    partition = 0,
-                    offset = 10,
-                ),
-            )
-            every { port.getLastRecordOffsets("aiven-topic") } returns offsets
+        context("Siste postoffsetter") {
+            test("Returnerer partisjonsoffsetter fra porten") {
+                // Arrange
+                val offsets = listOf(
+                    PartitionOffset(
+                        partition = 1,
+                        offset = 20,
+                    ),
+                    PartitionOffset(
+                        partition = 0,
+                        offset = 10,
+                    ),
+                )
+                every { port.getLastRecordOffsets("aiven-topic") } returns offsets
 
-            // Act
-            val result = service.getLastRecordOffsets("aiven-topic")
+                // Act
+                val result = service.getLastRecordOffsets("aiven-topic")
 
-            // Assert
-            assertEquals(
-                listOf(
+                // Assert
+                result shouldBe listOf(
                     PartitionOffset(
                         partition = 0,
                         offset = 10,
@@ -75,138 +70,129 @@ class KafkaTopicOperationsServiceTest {
                         partition = 1,
                         offset = 20,
                     ),
-                ),
-                result,
-            )
-            verify(exactly = 1) { port.getLastRecordOffsets("aiven-topic") }
-        }
-
-        @Test
-        fun `Propagerer offset-oppslagsfeil fra porten uendret`() {
-            // Arrange
-            val failure = IllegalStateException("synthetic offset lookup failure")
-            every { port.getLastRecordOffsets("aiven-topic") } throws failure
-
-            // Act
-            val exception = assertThrows(IllegalStateException::class.java) {
-                service.getLastRecordOffsets("aiven-topic")
+                )
+                verify(exactly = 1) { port.getLastRecordOffsets("aiven-topic") }
             }
 
-            // Assert
-            assertSame(failure, exception)
-        }
-    }
+            test("Propagerer offset-oppslagsfeil fra porten uendret") {
+                // Arrange
+                val failure = IllegalStateException("synthetic offset lookup failure")
+                every { port.getLastRecordOffsets("aiven-topic") } throws failure
 
-    @Nested
-    inner class RecordDeletion {
-        @Test
-        fun `Videresender gyldig sletting til porten`() {
-            // Act
-            service.deleteRecords(
-                topicName = "aiven-topic",
-                partition = 2,
-                beforeOffset = 42,
-            )
+                // Act
+                val exception = shouldThrow<IllegalStateException> {
+                    service.getLastRecordOffsets("aiven-topic")
+                }
 
-            // Assert
-            verify(exactly = 1) {
-                port.deleteRecords(
-                    topicName = "aiven-topic",
-                    partition = 2,
-                    beforeOffset = 42,
-                )
+                // Assert
+                exception shouldBeSameInstanceAs failure
             }
         }
 
-        @Test
-        fun `Avviser negativ sletteoffset før porten kalles`() {
-            // Act
-            assertThrows(NegativeRecordDeletionOffsetException::class.java) {
-                service.deleteRecords(
-                    topicName = "aiven-topic",
-                    partition = 0,
-                    beforeOffset = -1,
-                )
-            }
-
-            // Assert
-            verify(exactly = 0) {
-                port.deleteRecords(
-                    topicName = any(),
-                    partition = any(),
-                    beforeOffset = any(),
-                )
-            }
-        }
-
-        @Test
-        fun `Avviser sletting for on-prem-topic før porten kalles`() {
-            // Act
-            assertThrows(KafkaAdminOperationNotSupportedException::class.java) {
-                service.deleteRecords(
-                    topicName = "on-prem-topic",
-                    partition = 0,
-                    beforeOffset = 42,
-                )
-            }
-
-            // Assert
-            verify(exactly = 0) {
-                port.deleteRecords(
-                    topicName = any(),
-                    partition = any(),
-                    beforeOffset = any(),
-                )
-            }
-        }
-
-        @Test
-        fun `Avviser sletting for ukjent topic før porten kalles`() {
-            // Act
-            assertThrows(TopicConfigurationNotFoundException::class.java) {
-                service.deleteRecords(
-                    topicName = "unknown-topic",
-                    partition = 0,
-                    beforeOffset = 42,
-                )
-            }
-
-            // Assert
-            verify(exactly = 0) {
-                port.deleteRecords(
-                    topicName = any(),
-                    partition = any(),
-                    beforeOffset = any(),
-                )
-            }
-        }
-
-        @Test
-        fun `Propagerer slettingsfeil fra porten uendret`() {
-            // Arrange
-            val failure = IllegalStateException("synthetic delete failure")
-            every {
-                port.deleteRecords(
-                    topicName = "aiven-topic",
-                    partition = 2,
-                    beforeOffset = 42,
-                )
-            } throws failure
-
-            // Act
-            val exception = assertThrows(IllegalStateException::class.java) {
+        context("Sletting av poster") {
+            test("Videresender gyldig sletting til porten") {
+                // Act
                 service.deleteRecords(
                     topicName = "aiven-topic",
                     partition = 2,
                     beforeOffset = 42,
                 )
+
+                // Assert
+                verify(exactly = 1) {
+                    port.deleteRecords(
+                        topicName = "aiven-topic",
+                        partition = 2,
+                        beforeOffset = 42,
+                    )
+                }
             }
 
-            // Assert
-            assertSame(failure, exception)
-        }
-    }
+            test("Avviser negativ sletteoffset før porten kalles") {
+                // Act
+                shouldThrow<NegativeRecordDeletionOffsetException> {
+                    service.deleteRecords(
+                        topicName = "aiven-topic",
+                        partition = 0,
+                        beforeOffset = -1,
+                    )
+                }
 
+                // Assert
+                verify(exactly = 0) {
+                    port.deleteRecords(
+                        topicName = any(),
+                        partition = any(),
+                        beforeOffset = any(),
+                    )
+                }
+            }
+
+            test("Avviser sletting for on-prem-topic før porten kalles") {
+                // Act
+                shouldThrow<KafkaAdminOperationNotSupportedException> {
+                    service.deleteRecords(
+                        topicName = "on-prem-topic",
+                        partition = 0,
+                        beforeOffset = 42,
+                    )
+                }
+
+                // Assert
+                verify(exactly = 0) {
+                    port.deleteRecords(
+                        topicName = any(),
+                        partition = any(),
+                        beforeOffset = any(),
+                    )
+                }
+            }
+
+            test("Avviser sletting for ukjent topic før porten kalles") {
+                // Act
+                shouldThrow<TopicConfigurationNotFoundException> {
+                    service.deleteRecords(
+                        topicName = "unknown-topic",
+                        partition = 0,
+                        beforeOffset = 42,
+                    )
+                }
+
+                // Assert
+                verify(exactly = 0) {
+                    port.deleteRecords(
+                        topicName = any(),
+                        partition = any(),
+                        beforeOffset = any(),
+                    )
+                }
+            }
+
+            test("Propagerer slettingsfeil fra porten uendret") {
+                // Arrange
+                val failure = IllegalStateException("synthetic delete failure")
+                every {
+                    port.deleteRecords(
+                        topicName = "aiven-topic",
+                        partition = 2,
+                        beforeOffset = 42,
+                    )
+                } throws failure
+
+                // Act
+                val exception = shouldThrow<IllegalStateException> {
+                    service.deleteRecords(
+                        topicName = "aiven-topic",
+                        partition = 2,
+                        beforeOffset = 42,
+                    )
+                }
+
+                // Assert
+                exception shouldBeSameInstanceAs failure
+            }
+        }
+    }) {
     private companion object {
         val kafkaTopicConfiguration = KafkaTopicConfiguration(
             topics = listOf(

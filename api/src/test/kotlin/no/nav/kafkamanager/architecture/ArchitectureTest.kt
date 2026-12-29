@@ -5,54 +5,63 @@ import com.tngtech.archunit.core.importer.ClassFileImporter
 import com.tngtech.archunit.core.importer.ImportOption
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
-import org.junit.jupiter.api.Test
+import io.kotest.core.spec.style.StringSpec
 
 /** Håndhever avhengighetsretningen i ports-and-adapters-arkitekturen. */
-class ArchitectureTest {
-    @Test
-    fun `Domenet avhenger bare av seg selv og språkbiblioteker`() {
-        // Arrange
-        val rule = classes()
-            .that().resideInAPackage(DOMAIN)
-            .should().onlyDependOnClassesThat().resideInAnyPackage(DOMAIN, *LANGUAGE_PACKAGES)
+class ArchitectureTest :
+    StringSpec({
+        "Domenet avhenger bare av seg selv og språkbiblioteker" {
+            // Arrange
+            val rule = classes()
+                .that()
+                .resideInAPackage(DOMAIN)
+                .should()
+                .onlyDependOnClassesThat()
+                .resideInAnyPackage(DOMAIN, *LANGUAGE_PACKAGES)
 
-        // Act & Assert
-        rule.check(productionClasses)
-    }
+            // Act & Assert
+            rule.check(productionClasses)
+        }
 
-    @Test
-    fun `Applikasjonslaget avhenger bare av domenet, seg selv, språkbiblioteker og Spring-stereotyper`() {
-        // Arrange
-        val rule = classes()
-            .that().resideInAPackage(APPLICATION)
-            .should().onlyDependOnClassesThat().resideInAnyPackage(APPLICATION, DOMAIN, SPRING_STEREOTYPES, *LANGUAGE_PACKAGES)
+        "Applikasjonslaget avhenger bare av domenet, seg selv, språkbiblioteker og Spring-stereotyper" {
+            // Arrange
+            val rule = classes()
+                .that()
+                .resideInAPackage(APPLICATION)
+                .should()
+                .onlyDependOnClassesThat()
+                .resideInAnyPackage(APPLICATION, DOMAIN, SPRING_STEREOTYPES, *LANGUAGE_PACKAGES)
 
-        // Act & Assert
-        rule.check(productionClasses)
-    }
+            // Act & Assert
+            rule.check(productionClasses)
+        }
 
-    @Test
-    fun `Inbound-adaptere bruker verken outbound-adaptere eller outbound-porter`() {
-        // Arrange
-        val rule = noClasses()
-            .that().resideInAPackage(INBOUND_ADAPTERS)
-            .should().dependOnClassesThat().resideInAnyPackage(OUTBOUND_ADAPTERS, OUTBOUND_PORTS)
+        "Inbound-adaptere bruker verken outbound-adaptere eller outbound-porter" {
+            // Arrange
+            val rule = noClasses()
+                .that()
+                .resideInAPackage(INBOUND_ADAPTERS)
+                .should()
+                .dependOnClassesThat()
+                .resideInAnyPackage(OUTBOUND_ADAPTERS, OUTBOUND_PORTS)
 
-        // Act & Assert
-        rule.check(productionClasses)
-    }
+            // Act & Assert
+            rule.check(productionClasses)
+        }
 
-    @Test
-    fun `Outbound-adaptere bruker verken inbound-adaptere eller applikasjonstjenester`() {
-        // Arrange
-        val rule = noClasses()
-            .that().resideInAPackage(OUTBOUND_ADAPTERS)
-            .should().dependOnClassesThat().resideInAnyPackage(INBOUND_ADAPTERS, APPLICATION_SERVICES)
+        "Outbound-adaptere bruker verken inbound-adaptere eller applikasjonstjenester" {
+            // Arrange
+            val rule = noClasses()
+                .that()
+                .resideInAPackage(OUTBOUND_ADAPTERS)
+                .should()
+                .dependOnClassesThat()
+                .resideInAnyPackage(INBOUND_ADAPTERS, APPLICATION_SERVICES)
 
-        // Act & Assert
-        rule.check(productionClasses)
-    }
-
+            // Act & Assert
+            rule.check(productionClasses)
+        }
+    }) {
     private companion object {
         const val BASE = "no.nav.kafkamanager"
         const val DOMAIN = "$BASE.domain.."

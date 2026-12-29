@@ -23,6 +23,7 @@ snappy-java = "1.1.10.13"
 
 # Test
 archunit = "1.5.1"
+kotest = "6.3.0"
 springmockk = "5.0.1"
 
 [libraries]
@@ -38,6 +39,8 @@ nav-common-util = { module = "no.nav.common:util", version.ref = "nav-common" }
 
 # Test
 archunit = { module = "com.tngtech.archunit:archunit", version.ref = "archunit" }
+kotest-runner = { module = "io.kotest:kotest-runner-junit6", version.ref = "kotest" }
+kotest-spring = { module = "io.kotest:kotest-extensions-spring", version.ref = "kotest" }
 springmockk = { module = "com.ninja-squad:springmockk", version.ref = "springmockk" }
 
 [plugins]

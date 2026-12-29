@@ -1,17 +1,16 @@
 package no.nav.kafkamanager.adapter.outbound.kafka
 
+import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import org.apache.avro.Schema
 import org.apache.avro.generic.GenericData
 import org.apache.avro.util.Utf8
 import org.apache.kafka.clients.consumer.ConsumerRecord
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Test
 import tools.jackson.databind.json.JsonMapper
 
-class KafkaRecordMapperTest {
-    @Test
-    fun `beholder datatyper og null i Avro-nokler og verdier`() {
+class KafkaRecordMapperTest : StringSpec({
+    "beholder datatyper og null i Avro-nokler og verdier" {
         // Arrange
         val schema = Schema.Parser().parse(
             """
@@ -50,12 +49,11 @@ class KafkaRecordMapperTest {
         (val key, val value) = ConsumerRecord("topic", 0, 0L, payload, payload).toKafkaRecord()
 
         // Assert
-        assertEquals(expected, jsonMapper.readTree(key))
-        assertEquals(expected, jsonMapper.readTree(value))
+        jsonMapper.readTree(key) shouldBe expected
+        jsonMapper.readTree(value) shouldBe expected
     }
 
-    @Test
-    fun `beholder nestede Avro-records arrayer og maps uten union-innpakking`() {
+    "beholder nestede Avro-records arrayer og maps uten union-innpakking" {
         // Arrange
         val schema = Schema.Parser().parse(
             """
@@ -94,12 +92,11 @@ class KafkaRecordMapperTest {
         (val key, val value) = ConsumerRecord("topic", 0, 0L, payload, payload).toKafkaRecord()
 
         // Assert
-        assertEquals(expected, jsonMapper.readTree(key))
-        assertEquals(expected, jsonMapper.readTree(value))
+        jsonMapper.readTree(key) shouldBe expected
+        jsonMapper.readTree(value) shouldBe expected
     }
 
-    @Test
-    fun `Bevarer null tomme og tekstlige Kafka-headere`() {
+    "Bevarer null tomme og tekstlige Kafka-headere" {
         // Arrange
         val consumerRecord = ConsumerRecord<Any?, Any?>("topic", 0, 0L, "key", "value")
         consumerRecord.headers()
@@ -111,19 +108,18 @@ class KafkaRecordMapperTest {
         val kafkaRecord = consumerRecord.toKafkaRecord()
 
         // Assert
-        assertEquals(listOf("nullable", "empty", "text"), kafkaRecord.headers.map { it.name })
-        assertNull(kafkaRecord.headers[0].value)
-        assertEquals("", kafkaRecord.headers[1].value)
-        assertEquals("tekst", kafkaRecord.headers[2].value)
+        kafkaRecord.headers.map { it.name } shouldBe listOf("nullable", "empty", "text")
+        kafkaRecord.headers[0].value.shouldBeNull()
+        kafkaRecord.headers[1].value shouldBe ""
+        kafkaRecord.headers[2].value shouldBe "tekst"
     }
 
-    @Test
-    fun `null key and value remain null when mapping consumer record`() {
+    "Bevarer null som nøkkel og verdi ved mapping av en consumer-record" {
         val consumerRecord = ConsumerRecord<Any?, Any?>("topic", 0, 0L, null, null)
 
         (val key, val value) = consumerRecord.toKafkaRecord()
 
-        assertNull(key)
-        assertNull(value)
+        key.shouldBeNull()
+        value.shouldBeNull()
     }
-}
+})

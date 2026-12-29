@@ -1,90 +1,84 @@
 package no.nav.kafkamanager.adapter.outbound.kafka
 
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.types.shouldBeSameInstanceAs
+import io.mockk.mockk
+import io.mockk.verify
 import no.nav.kafkamanager.application.error.RecordReadTimeoutException
 import org.apache.kafka.common.errors.TimeoutException
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Nested
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.toJavaDuration
 
-class ReadDeadlineTest {
-    @Nested
-    inner class Remaining {
-        @Test
-        fun `Gir positiv gjenværende tid før fristen`() {
-            // Arrange
-            val timeout = 1.hours
-            val deadline = ReadDeadline(timeout)
+class ReadDeadlineTest :
+    FunSpec({
+        context("Gjenværende tid") {
+            test("Gir positiv gjenværende tid før fristen") {
+                // Arrange
+                val timeout = 1.hours
+                val deadline = ReadDeadline(timeout)
 
-            // Act
-            val remaining = deadline.remaining()
+                // Act
+                val remaining = deadline.remaining()
 
-            // Assert
-            assertTrue(remaining > Duration.ZERO && remaining <= timeout)
-        }
-
-        @Test
-        fun `Kaster tidsavbrudd når fristen er ute`() {
-            // Arrange
-            val deadline = ReadDeadline(Duration.ZERO)
-
-            // Act / Assert
-            assertThrows<RecordReadTimeoutException> { deadline.remaining() }
-        }
-    }
-
-    @Nested
-    inner class WithRemaining {
-        @Test
-        fun `Gir Kafka-kallet gjenværende tid og returnerer resultatet`() {
-            // Arrange
-            val timeout = 1.hours
-            val deadline = ReadDeadline(timeout)
-            val expected = Any()
-
-            // Act
-            val result = deadline.withRemaining { remaining ->
-                assertTrue(!remaining.isZero && !remaining.isNegative && remaining <= timeout.toJavaDuration())
-                expected
+                // Assert
+                (remaining > Duration.ZERO && remaining <= timeout).shouldBeTrue()
             }
 
-            // Assert
-            assertSame(expected, result)
+            test("Kaster tidsavbrudd når fristen er ute") {
+                // Arrange
+                val deadline = ReadDeadline(Duration.ZERO)
+
+                // Act / Assert
+                shouldThrow<RecordReadTimeoutException> { deadline.remaining() }
+            }
         }
 
-        @Test
-        fun `Kaller ikke Kafka når fristen er ute`() {
-            // Arrange
-            val deadline = ReadDeadline(Duration.ZERO)
-            var called = false
+        context("Kafka-kall med gjenværende tid") {
+            test("Gir Kafka-kallet gjenværende tid og returnerer resultatet") {
+                // Arrange
+                val timeout = 1.hours
+                val deadline = ReadDeadline(timeout)
+                val expected = Any()
 
-            // Act
-            assertThrows<RecordReadTimeoutException> {
-                deadline.withRemaining { called = true }
+                // Act
+                val result = deadline.withRemaining { remaining ->
+                    (!remaining.isZero && !remaining.isNegative && remaining <= timeout.toJavaDuration()).shouldBeTrue()
+                    expected
+                }
+
+                // Assert
+                result shouldBeSameInstanceAs expected
             }
 
-            // Assert
-            assertFalse(called)
-        }
+            test("Kaller ikke Kafka når fristen er ute") {
+                // Arrange
+                val deadline = ReadDeadline(Duration.ZERO)
+                val kafkaCall = mockk<(java.time.Duration) -> Unit>()
 
-        @Test
-        fun `Beholder tidsavbruddet fra Kafka som årsak`() {
-            // Arrange
-            val deadline = ReadDeadline(1.hours)
-            val kafkaTimeout = TimeoutException("Timed out")
+                // Act
+                shouldThrow<RecordReadTimeoutException> {
+                    deadline.withRemaining(kafkaCall)
+                }
 
-            // Act
-            val exception = assertThrows<RecordReadTimeoutException> {
-                deadline.withRemaining { throw kafkaTimeout }
+                // Assert
+                verify(exactly = 0) { kafkaCall.invoke(any()) }
             }
 
-            // Assert
-            assertSame(kafkaTimeout, exception.cause)
+            test("Beholder tidsavbruddet fra Kafka som årsak") {
+                // Arrange
+                val deadline = ReadDeadline(1.hours)
+                val kafkaTimeout = TimeoutException("Timed out")
+
+                // Act
+                val exception = shouldThrow<RecordReadTimeoutException> {
+                    deadline.withRemaining { throw kafkaTimeout }
+                }
+
+                // Assert
+                exception.cause shouldBeSameInstanceAs kafkaTimeout
+            }
         }
-    }
-}
+    })

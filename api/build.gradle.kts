@@ -72,12 +72,16 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-restclient-test")
     testImplementation("org.springframework.boot:spring-boot-resttestclient")
     testImplementation("org.springframework.boot:spring-boot-webmvc-test")
+    testImplementation(libs.kotest.runner)
+    testImplementation(libs.kotest.spring)
     testImplementation(libs.springmockk)
     testImplementation(libs.archunit)
 }
 
 tasks.named<Test>("test") {
-    useJUnitPlatform()
+    useJUnitPlatform {
+        includeEngines("kotest")
+    }
     jvmArgs("-Xshare:off", "-XX:+EnableDynamicAgentLoading")
 }
 

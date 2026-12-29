@@ -7,66 +7,58 @@ import ch.qos.logback.classic.joran.JoranConfigurator
 import ch.qos.logback.classic.util.LogbackMDCAdapter
 import ch.qos.logback.core.ConsoleAppender
 import ch.qos.logback.core.status.Status
-import no.nav.common.log.MaskingAppender
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertInstanceOf
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.CsvSource
-import org.junit.jupiter.params.provider.ValueSource
-import tools.jackson.databind.json.JsonMapper
+import io.kotest.assertions.withClue
+import io.kotest.core.spec.style.StringSpec
+import io.kotest.datatest.withData
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.Path
+import no.nav.common.log.MaskingAppender
+import tools.jackson.databind.json.JsonMapper
 
-class LogbackConfigurationTest {
-    @ParameterizedTest
-    @CsvSource(
-        delimiter = '|',
-        value = [
-            "01419012345|***********",
-            "Foedselsnummer: 01419012345 mottatt|Foedselsnummer: *********** mottatt",
-            """{"fnr":"01419012345"}|{"fnr":"***********"}""",
-            "01419012345,02429054321|***********,***********",
-        ],
-    )
-    fun `Maskerer 11 sifre i faktisk JSON-logg`(message: String, expected: String) {
+class LogbackConfigurationTest : StringSpec({
+    withData(
+        mapOf(
+            "Maskerer ett fødselsnummer i JSON-logg" to ("01419012345" to "***********"),
+            "Maskerer fødselsnummer i fritekst" to
+                ("Foedselsnummer: 01419012345 mottatt" to "Foedselsnummer: *********** mottatt"),
+            "Maskerer fødselsnummer i en JSON-melding" to ("""{"fnr":"01419012345"}""" to """{"fnr":"***********"}"""),
+            "Maskerer flere fødselsnumre i samme melding" to ("01419012345,02429054321" to "***********,***********"),
+        ),
+    ) { [message, expected] ->
         val output = captureLog { it.info(message) }
 
-        assertEquals(expected, JsonMapper.builder().build().readTree(output)["message"].stringValue())
-        assertFalse(output.contains("01419012345"))
-        assertFalse(output.contains("02429054321"))
+        JsonMapper.builder().build().readTree(output)["message"].stringValue() shouldBe expected
+        output.contains("01419012345").shouldBeFalse()
+        output.contains("02429054321").shouldBeFalse()
     }
 
-    @Test
-    fun `Maskerer 11 sifre i loggargumenter`() {
+    "Maskerer 11 sifre i loggargumenter" {
         val output = captureLog { it.info("Foedselsnummer: {} og {}", "01419012345", "02429054321") }
 
-        assertEquals(
-            "Foedselsnummer: *********** og ***********",
-            JsonMapper.builder().build().readTree(output)["message"].stringValue(),
-        )
-        assertFalse(output.contains("01419012345"))
-        assertFalse(output.contains("02429054321"))
+        JsonMapper.builder().build().readTree(output)["message"].stringValue() shouldBe "Foedselsnummer: *********** og ***********"
+        output.contains("01419012345").shouldBeFalse()
+        output.contains("02429054321").shouldBeFalse()
     }
 
-    @Test
-    fun `Maskerer 11 sifre i MDC`() {
+    "Maskerer 11 sifre i MDC" {
         val output = captureLog {
             it.loggerContext.mdcAdapter.put("fnr", "01419012345")
             it.info("Melding med MDC")
         }
 
         val json = JsonMapper.builder().build().readTree(output)
-        assertEquals("Melding med MDC", json["message"].stringValue())
-        assertEquals("***********", json["fnr"].stringValue())
-        assertFalse(output.contains("01419012345"))
+        json["message"].stringValue() shouldBe "Melding med MDC"
+        json["fnr"].stringValue() shouldBe "***********"
+        output.contains("01419012345").shouldBeFalse()
     }
 
-    @Test
-    fun `Maskerer 11 sifre i exception og underliggende aarsak`() {
+    "Maskerer 11 sifre i exception og underliggende aarsak" {
         val output = captureLog {
             it.error(
                 "Kunne ikke behandle melding",
@@ -75,47 +67,25 @@ class LogbackConfigurationTest {
         }
 
         val json = JsonMapper.builder().build().readTree(output)
-        assertEquals("Kunne ikke behandle melding", json["message"].stringValue())
+        json["message"].stringValue() shouldBe "Kunne ikke behandle melding"
         val stackTrace = json["stack_trace"].stringValue()
-        assertTrue(stackTrace.contains("IllegalStateException: Feil for ***********"))
-        assertTrue(stackTrace.contains("IllegalArgumentException: Ugyldig ***********"))
-        assertFalse(output.contains("01419012345"))
-        assertFalse(output.contains("02429054321"))
+        stackTrace.contains("IllegalStateException: Feil for ***********").shouldBeTrue()
+        stackTrace.contains("IllegalArgumentException: Ugyldig ***********").shouldBeTrue()
+        output.contains("01419012345").shouldBeFalse()
+        output.contains("02429054321").shouldBeFalse()
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = ["0141901234", "014190123456"])
-    fun `Beholder tall med 10 og 12 sifre`(number: String) {
+    withData(
+        nameFn = { "Beholder tall med ${it.length} sifre" },
+        "0141901234",
+        "014190123456",
+    ) { number ->
         val output = captureLog { it.info("Tall: {}", number) }
 
-        assertEquals("Tall: $number", JsonMapper.builder().build().readTree(output)["message"].stringValue())
+        JsonMapper.builder().build().readTree(output)["message"].stringValue() shouldBe "Tall: $number"
     }
 
-    private fun captureLog(log: (Logger) -> Unit): String {
-        val output = ByteArrayOutputStream()
-        val context = LoggerContext().apply { mdcAdapter = LogbackMDCAdapter() }
-        try {
-            JoranConfigurator().apply { setContext(context) }
-                .doConfigure(Path.of("src/main/resources/logback.xml").toFile())
-            val root = context.getLogger(Logger.ROOT_LOGGER_NAME)
-            root.level = Level.INFO
-            val maskingAppender = assertInstanceOf(MaskingAppender::class.java, root.getAppender("stdout_json_masked"))
-            val consoleAppender = assertInstanceOf(
-                ConsoleAppender::class.java,
-                maskingAppender.getAppender("consoleAppender"),
-            )
-            consoleAppender.outputStream = output
-
-            log(root)
-        } finally {
-            // MaskingAppender er asynkron; stopp venter til loggen er skrevet.
-            context.stop()
-        }
-        return output.toString(UTF_8)
-    }
-
-    @Test
-    fun `Laster lokal loggkonfigurasjon uten advarsler og beholder maskering`() {
+    "Laster lokal loggkonfigurasjon uten advarsler og beholder maskering" {
         // Arrange
         val context = LoggerContext()
         val configurator = JoranConfigurator().apply { setContext(context) }
@@ -126,17 +96,34 @@ class LogbackConfigurationTest {
 
             // Assert
             val problems = context.statusManager.copyOfStatusList.filter { it.level >= Status.WARN }
-            assertTrue(problems.isEmpty()) { problems.joinToString("\n") { it.toString() } }
+            withClue(problems.joinToString("\n") { it.toString() }) { problems.shouldBeEmpty() }
             val root = context.getLogger(Logger.ROOT_LOGGER_NAME)
             val maskedAppender = root.getAppender("stdout_json_masked")
-            assertInstanceOf(MaskingAppender::class.java, maskedAppender)
-            assertTrue(maskedAppender.isStarted)
-            assertEquals(
-                Level.DEBUG,
-                context.getLogger("no.nav.common.rest.filter.LogRequestFilter").effectiveLevel,
-            )
+            maskedAppender.shouldBeInstanceOf<MaskingAppender>()
+            maskedAppender.isStarted.shouldBeTrue()
+            context.getLogger("no.nav.common.rest.filter.LogRequestFilter").effectiveLevel shouldBe Level.DEBUG
         } finally {
             context.stop()
         }
     }
+})
+
+private fun captureLog(log: (Logger) -> Unit): String {
+    val output = ByteArrayOutputStream()
+    val context = LoggerContext().apply { mdcAdapter = LogbackMDCAdapter() }
+    try {
+        JoranConfigurator().apply { setContext(context) }
+            .doConfigure(Path.of("src/main/resources/logback.xml").toFile())
+        val root = context.getLogger(Logger.ROOT_LOGGER_NAME)
+        root.level = Level.INFO
+        val maskingAppender = root.getAppender("stdout_json_masked").shouldBeInstanceOf<MaskingAppender>()
+        val consoleAppender = maskingAppender.getAppender("consoleAppender").shouldBeInstanceOf<ConsoleAppender<*>>()
+        consoleAppender.outputStream = output
+
+        log(root)
+    } finally {
+        // MaskingAppender er asynkron; stopp venter til loggen er skrevet.
+        context.stop()
+    }
+    return output.toString(UTF_8)
 }
