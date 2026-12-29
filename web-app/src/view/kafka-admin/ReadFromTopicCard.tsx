@@ -51,7 +51,7 @@ export const ReadFromTopicCard = (props: { selectedTopic: string | null }) => {
         const topicName = props.selectedTopic
 
         setRecordsFromTopic([])
-        setStartTimeMs(Date.now())
+        setStartTimeMs(performance.now())
         setTimeTakenMs(0)
         setIsLoading(true)
 
@@ -106,7 +106,7 @@ export const ReadFromTopicCard = (props: { selectedTopic: string | null }) => {
             return
         }
 
-        const interval = window.setInterval(() => setTimeTakenMs(Date.now() - startTimeMs), 100)
+        const interval = window.setInterval(() => setTimeTakenMs(performance.now() - startTimeMs), 100)
         return () => window.clearInterval(interval)
     }, [startTimeMs])
 

@@ -1,4 +1,4 @@
-import {cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react'
+import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import {readFromTopic} from '../../api'
 import {ReadFromTopicCard} from './ReadFromTopicCard'
@@ -27,6 +27,7 @@ describe('ReadFromTopicCard layout', () => {
 describe('ReadFromTopicCard interactions', () => {
     afterEach(() => {
         cleanup()
+        vi.useRealTimers()
         vi.clearAllMocks()
     })
 
@@ -55,6 +56,23 @@ describe('ReadFromTopicCard interactions', () => {
             maxRecords: 50,
             filterText: ''
         })
+    })
+
+    it('viser riktig tidsbruk selv om systemklokken stilles under lesing', () => {
+        // Arrange
+        vi.useFakeTimers()
+        vi.mocked(readFromTopic).mockReturnValue(new Promise(() => {}))
+        render(<ReadFromTopicCard selectedTopic="aiven-topic"/>)
+        fireEvent.click(screen.getByRole('button', {name: 'Fetch'}))
+
+        // Act
+        vi.setSystemTime(Date.now() + 60 * 60 * 1000)
+        act(() => {
+            vi.advanceTimersByTime(1500)
+        })
+
+        // Assert
+        expect(screen.getByText('1.5s')).toBeTruthy()
     })
 
     it('lar backend beregne sluttforskyvning per partisjon ved lesing av alle partisjoner', async () => {
