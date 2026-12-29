@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
 import java.time.Duration
 
 /** Tester lesing, avgrensing og filtrering av poster fra Kafka. */
@@ -42,8 +43,8 @@ class KafkaRecordReadAdapterTest {
                 )
             } returns consumer
             val partition = TopicPartition("events", 2)
-            every { consumer.beginningOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 0L)
-            every { consumer.endOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 2L)
+            every { consumer.beginningOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } returns mapOf(partition to 0L)
+            every { consumer.endOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } returns mapOf(partition to 2L)
             val firstRecord = ConsumerRecord<Any?, Any?>(
                 "events",
                 2,
@@ -106,15 +107,15 @@ class KafkaRecordReadAdapterTest {
                     topicName = "events",
                 )
             } returns consumer
-            every { consumer.partitionsFor("events") } returns listOf(
+            every { consumer.partitionsFor("events", any<Duration>()) } returns listOf(
                 PartitionInfo("events", 0, null, emptyArray(), emptyArray()),
                 PartitionInfo("events", 1, null, emptyArray(), emptyArray()),
             )
             val first = TopicPartition("events", 0)
             val second = TopicPartition("events", 1)
-            every { consumer.beginningOffsets(any<Collection<TopicPartition>>()) } returns
+            every { consumer.beginningOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } returns
                 mapOf(first to 0L, second to 0L)
-            every { consumer.endOffsets(any<Collection<TopicPartition>>()) } returns
+            every { consumer.endOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } returns
                 mapOf(first to 5L, second to 6L)
             every { consumer.position(first, any<Duration>()) } returns 5L
             every { consumer.position(second, any<Duration>()) } returns 6L
@@ -209,12 +210,12 @@ class KafkaRecordReadAdapterTest {
             } returns consumer
             val first = TopicPartition("events", 0)
             val second = TopicPartition("events", 1)
-            every { consumer.partitionsFor("events") } returns (0..1).map {
+            every { consumer.partitionsFor("events", any<Duration>()) } returns (0..1).map {
                 PartitionInfo("events", it, null, emptyArray(), emptyArray())
             }
-            every { consumer.beginningOffsets(any<Collection<TopicPartition>>()) } returns
+            every { consumer.beginningOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } returns
                 mapOf(first to 0L, second to 0L)
-            every { consumer.endOffsets(any<Collection<TopicPartition>>()) } returns
+            every { consumer.endOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } returns
                 mapOf(first to 1L, second to 1L)
             every { consumer.poll(any<Duration>()) } returns ConsumerRecords(emptyMap(), emptyMap())
             every { consumer.position(any()) } returns 1L
@@ -255,8 +256,8 @@ class KafkaRecordReadAdapterTest {
                 )
             } returns consumer
             val partition = TopicPartition("events", 0)
-            every { consumer.beginningOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 0L)
-            every { consumer.endOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 1L)
+            every { consumer.beginningOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } returns mapOf(partition to 0L)
+            every { consumer.endOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } returns mapOf(partition to 1L)
             every { consumer.poll(any<Duration>()) } returns ConsumerRecords(emptyMap(), emptyMap())
             every { consumer.position(partition) } returns 1L
             val timeout = TimeoutException("Position lookup timed out")
@@ -284,6 +285,92 @@ class KafkaRecordReadAdapterTest {
         }
 
         @Test
+        fun `Deler tidsbudsjettet mellom oppslagene før lesing og selve lesingen`() {
+            // Arrange
+            val consumer = mockk<KafkaConsumer<Any?, Any?>>(relaxed = true)
+            val factory = mockk<KafkaClientFactory>()
+            every {
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = null,
+                    topicName = "events",
+                )
+            } returns consumer
+            val partition = TopicPartition("events", 0)
+            val timeouts = mutableListOf<Duration>()
+            every { consumer.partitionsFor("events", capture(timeouts)) } returns
+                listOf(PartitionInfo("events", 0, null, emptyArray(), emptyArray()))
+            every { consumer.beginningOffsets(any<Collection<TopicPartition>>(), capture(timeouts)) } returns mapOf(partition to 0L)
+            every { consumer.endOffsets(any<Collection<TopicPartition>>(), capture(timeouts)) } returns mapOf(partition to 1L)
+            every { consumer.poll(any<Duration>()) } returns ConsumerRecords(emptyMap(), emptyMap())
+            every { consumer.position(partition, capture(timeouts)) } returns 1L
+
+            // Act
+            KafkaRecordReadAdapter(factory).readTopic(
+                ReadTopicQuery(
+                    topicName = "events",
+                    topicAllPartitions = true,
+                    topicPartition = 0,
+                    maxRecords = 10,
+                    fromOffset = 0,
+                    filter = null,
+                ),
+            )
+
+            // Assert
+            assertEquals(4, timeouts.size)
+            assertTrue(timeouts.first() <= Duration.ofSeconds(30))
+            assertTrue(timeouts.zipWithNext().all { [previous, next] -> next < previous })
+            verify { consumer.close() }
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = ["partitionsFor", "beginningOffsets", "endOffsets"])
+        fun `Returnerer gateway timeout når et oppslag før lesing overskrider tidsbudsjettet`(failingLookup: String) {
+            // Arrange
+            val consumer = mockk<KafkaConsumer<Any?, Any?>>(relaxed = true)
+            val factory = mockk<KafkaClientFactory>()
+            every {
+                factory.createKafkaConsumerForTopic(
+                    consumerGroupId = null,
+                    topicName = "events",
+                )
+            } returns consumer
+            val partition = TopicPartition("events", 0)
+            val timeout = TimeoutException("Lookup timed out")
+            every { consumer.partitionsFor("events", any<Duration>()) } answers {
+                if (failingLookup == "partitionsFor") throw timeout
+                listOf(PartitionInfo("events", 0, null, emptyArray(), emptyArray()))
+            }
+            every { consumer.beginningOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } answers {
+                if (failingLookup == "beginningOffsets") throw timeout
+                mapOf(partition to 0L)
+            }
+            every { consumer.endOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } answers {
+                if (failingLookup == "endOffsets") throw timeout
+                mapOf(partition to 1L)
+            }
+
+            // Act
+            val exception = assertThrows<RecordReadTimeoutException> {
+                KafkaRecordReadAdapter(factory).readTopic(
+                    ReadTopicQuery(
+                        topicName = "events",
+                        topicAllPartitions = true,
+                        topicPartition = 0,
+                        maxRecords = 10,
+                        fromOffset = 0,
+                        filter = null,
+                    ),
+                )
+            }
+
+            // Assert
+            assertSame(timeout, exception.cause)
+            verify(exactly = 0) { consumer.poll(any<Duration>()) }
+            verify { consumer.close() }
+        }
+
+        @Test
         fun `Fortsetter etter en tom poll når partisjonen fortsatt har uleste poster`() {
             // Arrange
             val consumer = mockk<KafkaConsumer<Any?, Any?>>(relaxed = true)
@@ -295,8 +382,8 @@ class KafkaRecordReadAdapterTest {
                 )
             } returns consumer
             val partition = TopicPartition("events", 0)
-            every { consumer.beginningOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 0L)
-            every { consumer.endOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 1L)
+            every { consumer.beginningOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } returns mapOf(partition to 0L)
+            every { consumer.endOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } returns mapOf(partition to 1L)
             every { consumer.position(partition, any<Duration>()) } returns 0L
             val record = ConsumerRecord<Any?, Any?>(
                 "events",
@@ -342,13 +429,13 @@ class KafkaRecordReadAdapterTest {
             } returns consumer
             val first = TopicPartition("events", 0)
             val second = TopicPartition("events", 1)
-            every { consumer.partitionsFor("events") } returns listOf(
+            every { consumer.partitionsFor("events", any<Duration>()) } returns listOf(
                 PartitionInfo("events", 0, null, emptyArray(), emptyArray()),
                 PartitionInfo("events", 1, null, emptyArray(), emptyArray()),
             )
-            every { consumer.beginningOffsets(any<Collection<TopicPartition>>()) } returns
+            every { consumer.beginningOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } returns
                 mapOf(first to 0L, second to 0L)
-            every { consumer.endOffsets(any<Collection<TopicPartition>>()) } returns
+            every { consumer.endOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } returns
                 mapOf(first to 1L, second to 1L)
             every { consumer.position(first, any<Duration>()) } returns 1L
             every { consumer.position(second, any<Duration>()) } returnsMany listOf(0L, 0L, 1L)
@@ -405,12 +492,12 @@ class KafkaRecordReadAdapterTest {
             val first = TopicPartition("events", 0)
             val second = TopicPartition("events", 1)
             val empty = TopicPartition("events", 2)
-            every { consumer.partitionsFor("events") } returns (0..2).map {
+            every { consumer.partitionsFor("events", any<Duration>()) } returns (0..2).map {
                 PartitionInfo("events", it, null, emptyArray(), emptyArray())
             }
-            every { consumer.beginningOffsets(any<Collection<TopicPartition>>()) } returns
+            every { consumer.beginningOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } returns
                 mapOf(first to 0L, second to 1_980L, empty to 0L)
-            every { consumer.endOffsets(any<Collection<TopicPartition>>()) } returns
+            every { consumer.endOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } returns
                 mapOf(first to 100_000L, second to 2_000L, empty to 0L)
             every { consumer.position(first, any<Duration>()) } returns 100_000L
             every { consumer.position(second, any<Duration>()) } returns 2_000L
@@ -492,7 +579,7 @@ class KafkaRecordReadAdapterTest {
 
             // Assert
             assertEquals(listOf(recordOffset), records.map { it.offset })
-            verify(exactly = 1) { consumer.endOffsets(any<Collection<TopicPartition>>()) }
+            verify(exactly = 1) { consumer.endOffsets(any<Collection<TopicPartition>>(), any<Duration>()) }
             verify(exactly = 0) { consumer.seek(partition, match<Long> { it < beginning }) }
             verify { consumer.close() }
         }
@@ -672,8 +759,8 @@ class KafkaRecordReadAdapterTest {
                 )
             } returns consumer
             val partition = TopicPartition("events", 0)
-            every { consumer.beginningOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 0L)
-            every { consumer.endOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 100L)
+            every { consumer.beginningOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } returns mapOf(partition to 0L)
+            every { consumer.endOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } returns mapOf(partition to 100L)
             every { consumer.poll(any<Duration>()) } returns ConsumerRecords(emptyMap(), emptyMap())
             val timeouts = mutableListOf<Duration>()
             val timeout = TimeoutException("Position lookup timed out during backfill")
@@ -720,8 +807,8 @@ class KafkaRecordReadAdapterTest {
                 )
             } returns consumer
             val partition = TopicPartition("events", 0)
-            every { consumer.beginningOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 50L)
-            every { consumer.endOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 100L)
+            every { consumer.beginningOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } returns mapOf(partition to 50L)
+            every { consumer.endOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } returns mapOf(partition to 100L)
             every { consumer.poll(any<Duration>()) } returns ConsumerRecords(emptyMap(), emptyMap())
             every { consumer.position(partition, any<Duration>()) } returns 100L
             val service = KafkaRecordReadAdapter(factory)
@@ -757,8 +844,8 @@ class KafkaRecordReadAdapterTest {
                 )
             } returns consumer
             val partition = TopicPartition("events", 0)
-            every { consumer.beginningOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 0L)
-            every { consumer.endOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 1L)
+            every { consumer.beginningOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } returns mapOf(partition to 0L)
+            every { consumer.endOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } returns mapOf(partition to 1L)
             every { consumer.position(partition, any<Duration>()) } returns 2L
             val original = ConsumerRecord<Any?, Any?>(
                 "events",
@@ -810,8 +897,8 @@ class KafkaRecordReadAdapterTest {
                 )
             } returns consumer
             val partition = TopicPartition("events", 2)
-            every { consumer.beginningOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 10L)
-            every { consumer.endOffsets(any<Collection<TopicPartition>>()) } returns mapOf(partition to 12L)
+            every { consumer.beginningOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } returns mapOf(partition to 10L)
+            every { consumer.endOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } returns mapOf(partition to 12L)
             every { consumer.poll(any<Duration>()) } returns ConsumerRecords(emptyMap(), emptyMap())
             every { consumer.position(partition, any<Duration>()) } returns 12L
             val service = KafkaRecordReadAdapter(factory)
@@ -944,11 +1031,11 @@ class KafkaRecordReadAdapterTest {
             val assigned = mutableSetOf<TopicPartition>()
             val paused = mutableSetOf<TopicPartition>()
             var polls = 0
-            every { consumer.partitionsFor("events") } returns endOffsets.keys.map {
+            every { consumer.partitionsFor("events", any<Duration>()) } returns endOffsets.keys.map {
                 PartitionInfo("events", it, null, emptyArray(), emptyArray())
             }
-            every { consumer.beginningOffsets(any<Collection<TopicPartition>>()) } returns beginnings
-            every { consumer.endOffsets(any<Collection<TopicPartition>>()) } returns ends
+            every { consumer.beginningOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } returns beginnings
+            every { consumer.endOffsets(any<Collection<TopicPartition>>(), any<Duration>()) } returns ends
             every { consumer.assign(any<Collection<TopicPartition>>()) } answers {
                 assigned.clear()
                 assigned.addAll(firstArg<Collection<TopicPartition>>())

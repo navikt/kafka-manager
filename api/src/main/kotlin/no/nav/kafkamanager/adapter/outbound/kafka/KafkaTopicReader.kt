@@ -1,13 +1,12 @@
 package no.nav.kafkamanager.adapter.outbound.kafka
 
-import no.nav.kafkamanager.application.error.RecordReadTimeoutException
 import no.nav.kafkamanager.application.policy.filterRecords
 import no.nav.kafkamanager.application.query.ReadTopicQuery
 import no.nav.kafkamanager.domain.KafkaRecord
 import org.apache.kafka.clients.consumer.KafkaConsumer
 import org.apache.kafka.common.TopicPartition
-import org.apache.kafka.common.errors.TimeoutException
-import java.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.toJavaDuration
 
 /**
  * Holder tilstanden for én leseforespørsel, uten å dele den med andre forespørsler.
@@ -18,7 +17,7 @@ import java.time.Duration
  *
  * [snapshotEndOffsets] ligger fast gjennom hele lesingen og utelukker nye poster.
  * [windowStartOffsets] og [windowEndOffsets] avgrenser vinduet som leses nå.
- * Alle vinduene bruker samme tidsfrist.
+ * [deadline] er felles for alle vinduene og for oppslagene kalleren gjør før lesingen.
  */
 internal class KafkaTopicReader(
     private val consumer: KafkaConsumer<Any?, Any?>,
@@ -26,6 +25,7 @@ internal class KafkaTopicReader(
     private val topicPartitions: List<TopicPartition>,
     private val beginningOffsets: Map<TopicPartition, Long>,
     private val snapshotEndOffsets: Map<TopicPartition, Long>,
+    private val deadline: ReadDeadline,
 ) {
     private val maxRecords = request.maxRecords
     private val kafkaRecords = ArrayList<KafkaRecord>()
@@ -45,18 +45,10 @@ internal class KafkaTopicReader(
     /** Leser opptil angitt antall treff med ett felles tidsbudsjett for alle vinduer. */
     fun read(): List<KafkaRecord> {
         seekInitialWindow()
-        val deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos()
-
-        readCurrentWindow(
-            deadline = deadline,
-            stopAtRecordLimit = true,
-        )
+        readCurrentWindow(stopAtRecordLimit = true)
 
         while (request.fromEnd && kafkaRecords.size < maxRecords && seekPreviousWindow()) {
-            readCurrentWindow(
-                deadline = deadline,
-                stopAtRecordLimit = false,
-            )
+            readCurrentWindow(stopAtRecordLimit = false)
         }
 
         return if (request.fromEnd) {
@@ -82,24 +74,22 @@ internal class KafkaTopicReader(
      * Leser ett vindu. Første vindu kan avsluttes når resultatet er fullt.
      * Eldre vinduer må leses ferdig for å beholde treffene nærmest slutten.
      */
-    private fun readCurrentWindow(deadline: Long, stopAtRecordLimit: Boolean) {
+    private fun readCurrentWindow(stopAtRecordLimit: Boolean) {
         while (pendingPartitions.isNotEmpty()) {
-            collectRecords(readMatchingBatch(deadline))
+            collectRecords(readMatchingBatch())
             if (stopAtRecordLimit && kafkaRecords.size >= maxRecords) {
                 return
             }
-            pauseCompletedPartitions(deadline)
+            pauseCompletedPartitions()
         }
     }
 
     /**
      * Henter én batch med polling på høyst ett sekund, avgrenset av den felles tidsfristen.
      * Utelater poster utenfor gjeldende vindu og bruker forespørselens tekstfilter.
-     *
-     * @param deadline felles tidsfrist, målt med [System.nanoTime].
      */
-    private fun readMatchingBatch(deadline: Long): List<KafkaRecord> {
-        val consumerRecords = consumer.poll(minOf(remainingTimeout(deadline), Duration.ofSeconds(1)))
+    private fun readMatchingBatch(): List<KafkaRecord> {
+        val consumerRecords = consumer.poll(minOf(deadline.remaining(), 1.seconds).toJavaDuration())
         // Vindusgrensen utelater både nyere poster og poster fra vinduer som allerede er lest.
         val records = consumerRecords
             .records(request.topicName)
@@ -127,13 +117,9 @@ internal class KafkaTopicReader(
     }
 
     /** Bruker consumerens posisjon til å oppdage vindusslutt; en tom poll er ikke tilstrekkelig. */
-    private fun pauseCompletedPartitions(deadline: Long) {
+    private fun pauseCompletedPartitions() {
         val completedPartitions = pendingPartitions.filter {
-            val position = try {
-                consumer.position(it, remainingTimeout(deadline))
-            } catch (e: TimeoutException) {
-                throw RecordReadTimeoutException(e)
-            }
+            val position = deadline.withRemaining { timeout -> consumer.position(it, timeout) }
             position >= windowEndOffsets.getValue(it)
         }
         consumer.pause(completedPartitions)
@@ -156,14 +142,5 @@ internal class KafkaTopicReader(
         }
         consumer.resume(pendingPartitions.toList())
         return pendingPartitions.isNotEmpty()
-    }
-
-    /** Beregner gjenværende tid mot den monotone klokken og avbryter med HTTP 504 når fristen er ute. */
-    private fun remainingTimeout(deadline: Long): Duration {
-        val remainingNanos = deadline - System.nanoTime()
-        if (remainingNanos <= 0) {
-            throw RecordReadTimeoutException()
-        }
-        return Duration.ofNanos(remainingNanos)
     }
 }
