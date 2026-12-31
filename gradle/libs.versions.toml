@@ -12,7 +12,7 @@ avro = "1.12.2"
 confluent = "8.4.0"
 
 # Nav Common
-nav-common = "4.2026.12.28_11.23-2a14232eb63c"
+nav-common = "4.2026.12.30_09.02-7ee4a8227395"
 
 # Overstyrte transitive versjoner
 guava = "33.8.0-jre"
