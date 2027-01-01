@@ -82,6 +82,7 @@ tasks.named<Test>("test") {
     useJUnitPlatform {
         includeEngines("kotest")
     }
+    systemProperty("kotest.listener.spring.ignore.warning", "true")
     jvmArgs("-Xshare:off", "-XX:+EnableDynamicAgentLoading")
 }
 
