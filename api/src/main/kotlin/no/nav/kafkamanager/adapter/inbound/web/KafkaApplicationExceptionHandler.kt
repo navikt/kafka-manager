@@ -8,11 +8,15 @@ import no.nav.kafkamanager.application.error.NegativeRecordDeletionOffsetExcepti
 import no.nav.kafkamanager.application.error.RecordReadTimeoutException
 import no.nav.kafkamanager.application.error.TopicConfigurationNotFoundException
 import org.slf4j.LoggerFactory
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
+import org.springframework.http.HttpStatusCode
 import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.context.request.WebRequest
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
 
 /**
  * Mapper applikasjonsfeil til RFC 9457 `application/problem+json`.
@@ -20,8 +24,29 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
  * Interne detaljer fra underliggende Kafka-feil eksponeres ikke i responsen.
  */
 @RestControllerAdvice
-class KafkaApplicationExceptionHandler {
-    private val logger = LoggerFactory.getLogger(javaClass)
+class KafkaApplicationExceptionHandler : ResponseEntityExceptionHandler() {
+    private val log = LoggerFactory.getLogger(javaClass)
+
+    override fun handleExceptionInternal(
+        exception: Exception,
+        body: Any?,
+        headers: HttpHeaders,
+        statusCode: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any>? {
+        val sanitizedBody = ProblemDetail.forStatusAndDetail(
+            statusCode,
+            detailForStatus(statusCode),
+        )
+
+        return super.handleExceptionInternal(
+            exception,
+            sanitizedBody,
+            headers,
+            statusCode,
+            request,
+        )
+    }
 
     @ExceptionHandler(InvalidRecordLimitException::class)
     fun handleInvalidRecordLimit(exception: InvalidRecordLimitException): ResponseEntity<ProblemDetail> = problem(
@@ -55,7 +80,7 @@ class KafkaApplicationExceptionHandler {
 
     @ExceptionHandler(KafkaRecordDeletionException::class)
     fun handleRecordDeletionFailure(exception: KafkaRecordDeletionException): ResponseEntity<ProblemDetail> {
-        logger.error("Failed to delete records", exception)
+        log.error("Failed to delete records", exception)
         return problem(
             status = HttpStatus.INTERNAL_SERVER_ERROR,
             detail = "Failed to delete records",
@@ -74,4 +99,10 @@ class KafkaApplicationExceptionHandler {
     ): ResponseEntity<ProblemDetail> = ResponseEntity
         .status(status)
         .body(ProblemDetail.forStatusAndDetail(status, detail.orEmpty()))
+
+    private fun detailForStatus(status: HttpStatusCode): String = when (status.value()) {
+        HttpStatus.BAD_REQUEST.value() -> "Forespørselen inneholder ugyldige data"
+        HttpStatus.NOT_FOUND.value() -> "Ressursen finnes ikke"
+        else -> "Forespørselen kunne ikke behandles"
+    }
 }

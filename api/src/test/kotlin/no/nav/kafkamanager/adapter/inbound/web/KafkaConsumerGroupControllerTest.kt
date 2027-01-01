@@ -47,6 +47,34 @@ class KafkaConsumerGroupControllerTest(
             verify(exactly = 1) { kafkaConsumerGroupService.getConsumerGroups(topicName) }
         }
 
+        "Returnerer ProblemDetail med generisk detalj for ugyldig JSON" {
+            val result = mockMvc.perform(
+                post("/api/kafka/get-consumer-groups")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{"),
+            )
+
+            result
+                .andExpect(status().isBadRequest)
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.detail").value("Forespørselen inneholder ugyldige data"))
+        }
+
+        "Returnerer ProblemDetail med generisk detalj når påkrevde felt mangler" {
+            val result = mockMvc.perform(
+                post("/api/kafka/get-consumer-groups")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{}"),
+            )
+
+            result
+                .andExpect(status().isBadRequest)
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.detail").value("Forespørselen inneholder ugyldige data"))
+        }
+
         "Returnerer bad request med ProblemDetail når topic ikke finnes i konfigurasjon" {
             every { kafkaConsumerGroupService.getConsumerGroups("unknown-topic") } throws TopicConfigurationNotFoundException()
 
